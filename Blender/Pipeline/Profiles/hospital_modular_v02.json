@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "packId": "HospitalModularV02",
+  "displayName": "医院模块房间 v02（独立回归样本）",
+  "sourceBlend": "Blender/Hospital_Modular_Room_Kit_v02.blend",
+  "processedBlend": "Blender/Processed/Hospital_Modular_Room_Kit_v02_processed.blend",
+  "assetLibraryBlend": "Blender/AssetLibrary/SimDM/HospitalModularV02.blend",
+  "sourceWriteback": { "enabled": true },
+  "unity": {
+    "modelRoot": "Assets/Resources/Model/HospitalModularV02Pipeline",
+    "textureRoot": "Assets/Textures/HospitalModularV02Pipeline",
+    "materialRoot": "Assets/Materials/HospitalModularV02Pipeline",
+    "prefabRoot": "Assets/Resources/Prefab/HospitalModularV02Pipeline",
+    "artShellPrefab": "Assets/Resources/Prefab/HospitalModularV02Pipeline/PF_Room_HospitalModularV02_ArtShell.prefab",
+    "validationScene": "Assets/Scenes/ArtValidation/HospitalModularV02/SCN_ArtValidation_HospitalModularV02.unity",
+    "edgarPrefab": "Assets/Resources/Level/ArtPipeline/PF_RoomTemplate_HospitalModularV02.prefab"
+  },
+  "room": { "pivot": { "x": 0, "y": 0, "z": 0 }, "sizeMeters": { "x": 10, "y": 3.2, "z": 10 }, "previewHidden": [] },
+  "render": {
+    "portableLighting": { "enabled": true, "mode": "PrivateLightmap", "includeDirectionalMap": true, "includeShadowMask": false, "includeReflectionCubemap": true, "rotationPolicy": "RotateWithRoom", "transparentPolicy": "Realtime", "dynamicObjectPolicy": "LightProbes", "vertexColorFallback": false },
+    "width": 1920, "height": 1080, "lightmapResolution": 20, "lightmapMaxSize": 2048,
+    "outputPng": "docs/美术资产/预览/HospitalModularV02_Unity.png",
+    "cameraPosition": { "x": -9, "y": 16, "z": -9 }, "cameraTarget": { "x": 5, "y": 1, "z": 5 },
+    "lights": [{ "name": "模块房验收主灯", "type": "Area", "position": { "x": 5, "y": 6, "z": 5 }, "euler": { "x": 90, "y": 0, "z": 0 }, "color": { "x": 0.8, "y": 0.9, "z": 1, "w": 1 }, "intensity": 1000, "areaSize": 4, "baked": true }]
+  },
+  "edgar": { "enabled": false, "generatorSettings": "Assets/Resources/Level/GeneratorSettings.asset", "doorPrefab": "Assets/Resources/Level/Door.prefab", "allowRotation": true, "occupiedCells": [], "doors": [] },
+  "assets": [
+    { "assetId": "SM_Hospital_ModularV02_RoomShell", "displayName": "模块房间预览结构", "category": "Architecture", "sourceCollection": "01_房间壳体", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "CombinedMesh", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_ModularV02_TreatmentZone", "displayName": "模块房间病床与处置设备组", "category": "Furniture", "sourceCollection": "02_病床与处置设备", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "CombinedMesh", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_ModularV02_PrivacyCurtainZone", "displayName": "模块房间隐私帘组", "category": "Furniture", "sourceCollection": "03_隐私帘", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_ModularV02_HygieneZone", "displayName": "模块房间洗手清洁组", "category": "Furniture", "sourceCollection": "04_洗手清洁区", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "CombinedMesh", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_ModularV02_SupplyZone", "displayName": "模块房间耗材柜与监护组", "category": "Furniture", "sourceCollection": "05_耗材柜与监护区", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "CombinedMesh", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_ModularV02_WallDecorZone", "displayName": "模块房间墙饰与壁挂组", "category": "Props", "sourceCollection": "07_墙饰与壁挂底板", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_ModularV02_OutbreakZone", "displayName": "模块房间爆发现场与防线组", "category": "Props", "sourceCollection": "08_爆发现场与防线", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_EmergencyLightHousing_0p6x0p14x0p25", "displayName": "应急灯外壳", "category": "Architecture", "sourceObject": "SM_Hospital_EmergencyLightHousing_0p6x0p14x0p25_Master", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_LockerBank_4Door", "displayName": "四门储物柜", "category": "Props", "sourceObject": "SM_Hospital_LockerBank_4Door_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_MedicalCase", "displayName": "医疗箱", "category": "Props", "sourceObject": "SM_Hospital_MedicalCase_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_OpenCardboardBox", "displayName": "开口纸箱", "category": "Props", "sourceObject": "SM_Hospital_OpenCardboardBox_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_PatientBed_v01", "displayName": "病床", "category": "Furniture", "sourceObject": "【整体】病床", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "convertCurves": true, "joinGroups": [] },
+    { "assetId": "SM_Hospital_IVStand_v01", "displayName": "输液架", "category": "Furniture", "sourceObject": "【整体】输液架", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_MedicalTrolley_v01", "displayName": "床旁器械推车", "category": "Furniture", "sourceObject": "SM_Hospital_MedicalTrolley_LinkedInstance_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_PrivacyCurtain_Corner_v01", "displayName": "L 形隐私帘", "category": "Furniture", "sourceObject": "【整体】L形隐私帘与轨道", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_SinkCabinet_v01", "displayName": "洗手池柜", "category": "Furniture", "sourceObject": "SM_Hospital_SinkCabinet_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_SoapDispenser_v01", "displayName": "洗手液瓶", "category": "Props", "sourceObject": "SM_Hospital_SoapDispenser_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [
+      { "id": "join_hospital_soap_dispenser_static", "objects": ["洗手液瓶_按压泵头", "洗手液瓶_标签", "洗手液瓶_泵头连接管", "洗手液瓶_瓶身"], "resultName": "洗手液瓶_静态合并模型【已合并】" }
+    ] },
+    { "assetId": "SM_Hospital_PaperTowelDispenser_v01", "displayName": "壁挂擦手纸盒", "category": "Props", "sourceObject": "SM_Hospital_PaperTowelDispenser_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [
+      { "id": "join_hospital_paper_towel_dispenser_static", "objects": ["擦手纸盒_主体", "擦手纸盒_出纸口", "擦手纸盒_前盖", "擦手纸盒_露出纸张"], "resultName": "擦手纸盒_静态合并模型【已合并】" }
+    ] },
+    { "assetId": "SM_Hospital_BiohazardBin_v01", "displayName": "医疗垃圾桶", "category": "Props", "sourceObject": "SM_Hospital_BiohazardBin_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_MedicalSupplyWorkbench_v01", "displayName": "医疗耗材工作台", "category": "Furniture", "sourceObject": "SM_Hospital_MedicalSupplyWorkbench_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_PatientMonitorCart_v01", "displayName": "监护处置推车", "category": "Furniture", "sourceObject": "SM_Hospital_PatientMonitorCart_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_MedicalServiceRail_v01", "displayName": "墙面医疗接口带", "category": "Props", "sourceObject": "SM_Hospital_MedicalServiceRail_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [
+      { "id": "join_hospital_medical_service_rail_static", "objects": ["医疗接口带_底板", "医疗接口带_接口组件"], "resultName": "医疗接口带_静态合并模型【已合并】" }
+    ] },
+    { "assetId": "SM_Hospital_WallPatientMonitor_v01", "displayName": "壁挂病人监护仪", "category": "Props", "sourceObject": "SM_Hospital_WallPatientMonitor_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [
+      { "id": "join_hospital_wall_monitor_static", "objects": ["壁挂监护仪_按钮_01", "壁挂监护仪_按钮_02", "壁挂监护仪_按钮_03", "壁挂监护仪_显示器外壳", "壁挂监护仪_线缆_01", "壁挂监护仪_线缆_02", "壁挂监护仪_线缆_03"], "resultName": "壁挂监护仪_静态合并模型【已合并】" }
+    ] },
+    { "assetId": "SM_Hospital_WallDecorBackingPanel_0p7x0p2_v01", "displayName": "墙饰底板", "category": "Props", "sourceObject": "ROOT_SM_Hospital_WallDecorBackingPanel_0p7x0p2_v01_01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_WallDecorBackingPanel_0p7x0p2_v01_02", "displayName": "墙饰底板西侧实例 02", "category": "Props", "sourceObject": "墙饰底板_西_02", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_MobileDrawerCabinet_v01", "displayName": "移动抽屉柜", "category": "Interactive", "sourceObject": "SM_Hospital_MobileDrawerCabinet_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_Wheelchair_v01", "displayName": "轮椅", "category": "Furniture", "sourceObject": "SM_Hospital_Wheelchair_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [
+      { "id": "join_hospital_wheelchair_static", "objects": ["轮椅_侧架_-0.31", "轮椅_侧架_0.31", "轮椅_前轮_-0.31", "轮椅_前轮_0.31", "轮椅_大轮_-0.31", "轮椅_大轮_0.31", "轮椅_座面", "轮椅_扶手_-0.31", "轮椅_扶手_0.31", "轮椅_推把_-0.31", "轮椅_推把_0.31", "轮椅_脚踏", "轮椅_靠背"], "resultName": "轮椅_静态合并模型【已合并】" }
+    ] },
+    { "assetId": "SM_Hospital_FoldingStretcher_v01", "displayName": "折叠担架", "category": "Furniture", "sourceObject": "SM_Hospital_FoldingStretcher_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_OxygenRack_2Cylinder_v01", "displayName": "双氧气瓶架", "category": "Furniture", "sourceObject": "SM_Hospital_OxygenRack_2Cylinder_v01", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "SM_Hospital_OxygenCylinder_v01", "displayName": "氧气瓶", "category": "Props", "sourceObject": "氧气瓶_左", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [
+      { "id": "join_hospital_oxygen_cylinder_static", "objects": ["氧气瓶_左_瓶肩", "氧气瓶_左_瓶身", "氧气瓶_左_银箍", "氧气瓶_左_阀门"], "resultName": "氧气瓶_静态合并模型【已合并】" }
+    ] },
+    { "assetId": "SM_Hospital_BreachedNorthDoorSet_v01", "displayName": "北门破坏门板组", "category": "Interactive", "sourceObject": "GRP_Hospital_BreachedNorthDoor", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "Box", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "DECAL_Hospital_FloorBloodAndGrime_Set", "displayName": "地面血迹与污渍组", "category": "Decals", "sourceObject": "【整体】地面血迹与污渍", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "DECAL_Hospital_ScatteredPapers_Set", "displayName": "散落纸张组", "category": "Decals", "sourceObject": "【整体】散落纸张", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] },
+    { "assetId": "DECAL_Hospital_OutbreakFloor_Set", "displayName": "爆发现场地面贴花组", "category": "Decals", "sourceObject": "GRP_Hospital_OutbreakDecals", "exportMode": "Hierarchy", "modifierPolicy": "Keep", "colliderPolicy": "None", "includeInRoom": false, "joinGroups": [] }
+  ],
+  "materialOverrides": []
+}

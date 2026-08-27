@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "packId": "HospitalEmergencyReceptionClinic20x10",
+  "displayName": "医院急诊接诊室 20×10（草稿）",
+  "sourceBlend": "Blender/Hospital_EmergencyReceptionClinic_20x10_v01.blend",
+  "processedBlend": "Blender/Processed/Hospital_EmergencyReceptionClinic_20x10_v01_processed.blend",
+  "assetLibraryBlend": "Blender/AssetLibrary/SimDM/HospitalEmergencyReceptionClinic20x10.blend",
+  "sourceWriteback": { "enabled": true },
+  "unity": {
+    "modelRoot": "Assets/Resources/Model/HospitalEmergencyReceptionClinic20x10",
+    "textureRoot": "Assets/Textures/HospitalEmergencyReceptionClinic20x10",
+    "materialRoot": "Assets/Materials/HospitalEmergencyReceptionClinic20x10",
+    "prefabRoot": "Assets/Resources/Prefab/HospitalEmergencyReceptionClinic20x10",
+    "artShellPrefab": "Assets/Resources/Prefab/HospitalEmergencyReceptionClinic20x10/PF_Room_HospitalEmergencyReceptionClinic20x10_ArtShell.prefab",
+    "validationScene": "Assets/Scenes/ArtValidation/HospitalEmergencyReceptionClinic20x10/SCN_ArtValidation_HospitalEmergencyReceptionClinic20x10.unity",
+    "edgarPrefab": "Assets/Resources/Level/ArtPipeline/PF_RoomTemplate_HospitalEmergencyReceptionClinic20x10.prefab"
+  },
+  "room": {
+    "pivot": { "x": 0, "y": 0, "z": 0 },
+    "sizeMeters": { "x": 20, "y": 3.2, "z": 10 },
+    "previewHidden": []
+  },
+  "render": {
+    "width": 1920,
+    "height": 1080,
+    "lightmapResolution": 20,
+    "lightmapMaxSize": 2048,
+    "lightmapper": "GPU",
+    "portableLighting": { "enabled": false },
+    "outputPng": "docs/美术资产/预览/HospitalEmergencyReceptionClinic20x10_Unity.png"
+  },
+  "lookdev": { "captureReference": true, "referenceMaxDimension": 1024 },
+  "edgar": { "enabled": false },
+  "assets": [],
+  "rasterizeGroups": [],
+  "materialOverrides": [],
+  "materialClasses": {}
+}

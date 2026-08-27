@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SimDM 本地 Blender 到 Unity 资产流水线">
+  <title>SimDM Art Pipeline Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">SIMDM / LOCAL TOOLCHAIN</p>
+        <h1>Art Pipeline Lab</h1>
+        <p class="lede">把 Blender 资产整理、去重、导出和 Unity 验收收束成一条可复查的本地流水线。</p>
+      </div>
+      <div class="health" id="health"><span class="pulse"></span>正在检查工具链</div>
+    </header>
+
+    <section class="control card">
+      <div class="field grow">
+        <label for="profile">资产包 Profile</label>
+        <select id="profile"></select>
+      </div>
+      <label class="check"><input id="captureReference" type="checkbox" checked> 生成 LookDev 参考图（较慢，建议保留）</label>
+      <button id="discoverBlender" class="ghost" type="button">识别已打开 Blender</button>
+      <button id="audit" class="primary">开始只读审计</button>
+      <button id="register" class="ghost">注册 Asset Library</button>
+      <button id="cancel" class="ghost" disabled>取消任务</button>
+    </section>
+
+    <section id="blenderSessions" class="card blender-sessions hidden" aria-live="polite"></section>
+
+    <section id="portablePlan" class="portable-plan card" aria-live="polite"></section>
+
+    <section class="stage-strip" aria-label="流水线阶段">
+      <div data-stage="audit"><span>01</span>只读审计</div>
+      <div data-stage="review"><span>02</span>人工确认</div>
+      <div data-stage="blender"><span>03</span>Blender 整理</div>
+      <div data-stage="unity"><span>04</span>Unity 构建</div>
+      <div data-stage="lighting"><span>05</span>私有光照提取</div>
+      <div data-stage="edgar"><span>06</span>Edgar 验证</div>
+      <div data-stage="done"><span>07</span>验收完成</div>
+    </section>
+
+    <section class="summary-grid">
+      <article class="card metric"><p>任务状态</p><strong id="state">尚未开始</strong><small id="stage">选择 Profile 后开始</small></article>
+      <article class="card metric"><p>Mesh / 对象</p><strong id="meshCount">—</strong><small>源文件只读统计</small></article>
+      <article class="card metric"><p>精确重复组</p><strong id="duplicateCount">—</strong><small>默认建议共享数据</small></article>
+      <article class="card metric"><p>已识别资产</p><strong id="assetCount">—</strong><small>Profile + Blender 元数据</small></article>
+      <article class="card metric"><p>修改器</p><strong id="modifierCount">—</strong><small>Join 前按规则处理</small></article>
+    </section>
+
+    <section class="workspace">
+      <article class="card review-panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">REVIEW GATE</p><h2>需要人工确认的处理项</h2></div>
+          <div class="actions"><button id="approve" disabled>确认清单</button><button id="run" class="primary" disabled>执行完整流水线</button></div>
+        </div>
+        <label class="writeback-option">
+          <input id="writeSource" type="checkbox" disabled>
+          <span><strong>完成派生整理后写回并清理源 .blend</strong><small id="writeSourceHelp">先做只读审计；仅 Profile 明确授权时可选。写回前会自动生成并校验完整备份。</small></span>
+        </label>
+        <details id="portableProgress" class="audit-detail portable-progress" open>
+          <summary>房间私有烘焙光照 <span id="portableProgressSummary">读取 Profile…</span></summary>
+          <div id="portableProgressDetails"></div>
+        </details>
+        <div id="blocking" class="notice hidden"></div>
+        <div id="groups" class="groups empty">审计完成后，这里会列出精确重复组、低置信候选和 Profile 中声明的 Join 组。</div>
+        <details class="audit-detail" open>
+          <summary>资产识别与贴图化 <span id="assetSummary"></span></summary>
+          <div class="table-wrap"><table><thead><tr><th>资产 / 阶段</th><th>来源</th><th>对象</th><th>状态</th></tr></thead><tbody id="assetRows"></tbody></table></div>
+        </details>
+        <details class="audit-detail" open>
+          <summary>对象树与修改器 <span id="objectSummary"></span></summary>
+          <div class="table-wrap"><table><thead><tr><th>对象</th><th>类型</th><th>Mesh</th><th>材质</th><th>修改器 / 风险</th></tr></thead><tbody id="objectRows"></tbody></table></div>
+        </details>
+        <details class="audit-detail">
+          <summary>材质兼容性 <span id="materialSummary"></span></summary>
+          <div class="table-wrap"><table><thead><tr><th>材质</th><th>Blender 分类</th><th>来源</th><th>URP/Lit</th><th>节点</th><th>说明</th></tr></thead><tbody id="materialRows"></tbody></table></div>
+        </details>
+        <details class="audit-detail" open>
+          <summary>Blender LookDev <span id="lookdevSummary"></span></summary>
+          <div id="lookdevDetails"></div>
+        </details>
+        <section id="results" class="results hidden"><p class="eyebrow">OUTPUTS</p><h2>稳定输出</h2><div id="portableLightingResult"></div><div id="resultLinks"></div></section>
+      </article>
+
+      <aside class="card log-panel">
+        <div class="section-heading"><div><p class="eyebrow">LIVE LOG</p><h2>执行记录</h2></div></div>
+        <pre id="logs">等待任务…</pre>
+      </aside>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

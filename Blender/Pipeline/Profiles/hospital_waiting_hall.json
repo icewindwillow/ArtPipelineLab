@@ -1,0 +1,824 @@
+﻿{
+  "schemaVersion": 1,
+  "packId": "HospitalWaitingHall10x10",
+  "displayName": "\u533B\u9662\u7B49\u5F85\u5927\u5385 10\u00D710",
+  "sourceBlend": "Blender/Hospital_WaitingHall_10x10_v01.blend",
+  "processedBlend": "Blender/Processed/Hospital_WaitingHall_10x10_v01_processed.blend",
+  "assetLibraryBlend": "Blender/AssetLibrary/SimDM/HospitalWaitingHall10x10.blend",
+  "sourceWriteback": {
+    "enabled": true
+  },
+  "rasterizeGroups": [
+    {
+      "id": "west_wall_notice_content",
+      "rootObject": "\u3010\u6574\u4F53\u3011\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u5931\u53BB\u610F\u8BC6",
+      "backgroundObject": "\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u6696\u767D\u9762\u677F",
+      "contentObjects": [
+        "\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u4E3B\u6807\u9898.001",
+        "\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u7F5A\u6B3E\u8BF4\u660E.001",
+        "\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u5361\u901A\u533B\u751F"
+      ],
+      "outputObject": "\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u5185\u5BB9\u8D34\u56FE",
+      "outputMaterial": "M_\u5927\u5385_\u5019\u8BCA\u63D0\u793A\u724C_\u70D8\u7119\u5185\u5BB9",
+      "texturePath": "Blender/Textures/HospitalWaitingHall/T_WestWallNotice_Unconsciousness_Albedo.png",
+      "projectionAxis": "-Y",
+      "width": 2048,
+      "height": 1100,
+      "surfaceOffset": 0.002,
+      "roughness": 0.9,
+      "castShadows": false,
+      "receiveShadows": true
+    }
+  ],
+  "unity": {
+    "modelRoot": "Assets/Resources/Model/HospitalWaitingHall",
+    "textureRoot": "Assets/Textures/HospitalWaitingHall",
+    "materialRoot": "Assets/Materials/HospitalWaitingHall",
+    "prefabRoot": "Assets/Resources/Prefab/HospitalWaitingHall",
+    "artShellPrefab": "Assets/Resources/Prefab/HospitalWaitingHall/PF_Room_HospitalWaitingHall_10x10_ArtShell.prefab",
+    "validationScene": "Assets/Scenes/ArtValidation/HospitalWaitingHall10x10/SCN_ArtValidation_HospitalWaitingHall10x10.unity",
+    "edgarPrefab": "Assets/Resources/Level/ArtPipeline/PF_RoomTemplate_HospitalWaitingHall10x10.prefab"
+  },
+  "room": {
+    "pivot": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "sizeMeters": {
+      "x": 10,
+      "y": 3.2,
+      "z": 10
+    },
+    "previewHidden": []
+  },
+  "render": {
+    "width": 1920,
+    "height": 1080,
+    "lightmapResolution": 20,
+    "lightmapMaxSize": 2048,
+    "lightmapper": "GPU",
+    "blenderLightIntensityMultiplier": 0.019,
+    "reflectionProbe": {
+      "enabled": true,
+      "resolution": 512,
+      "blendDistance": 0.5,
+      "boxProjection": true
+    },
+    "exteriorFill": {
+      "enabled": true,
+      "isolatedAssetIds": [
+        "SM_Hospital_ExteriorGreenCladding"
+      ],
+      "color": {
+        "x": 0.55,
+        "y": 0.72,
+        "z": 0.8,
+        "w": 1
+      },
+      "intensity": 7,
+      "distance": 2.5,
+      "castShadow": true
+    },
+    "specularProxy": {
+      "enabled": true,
+      "intensityMultiplier": 1.25,
+      "rangeMultiplier": 1.0,
+      "spotAngle": 115.0,
+      "innerSpotRatio": 0.7,
+      "renderingLayer": 2,
+      "metallicThreshold": 0.35
+    },
+    "portableLighting": {
+      "enabled": true,
+      "mode": "PrivateLightmap",
+      "includeDirectionalMap": true,
+      "includeShadowMask": false,
+      "includeReflectionCubemap": true,
+      "rotationPolicy": "RotateWithRoom",
+      "transparentPolicy": "Realtime",
+      "dynamicObjectPolicy": "LightProbes",
+      "bakeEdgarConnectors": true,
+      "doubleSidedConnectorBake": true,
+      "vertexColorFallback": false
+    },
+    "outputPng": "docs/\u7F8E\u672F\u8D44\u4EA7/\u9884\u89C8/HospitalWaitingHall10x10_Unity.png",
+    "cameraPosition": {
+      "x": -8.5,
+      "y": 18.5,
+      "z": -8.5
+    },
+    "cameraTarget": {
+      "x": 5,
+      "y": 0.85,
+      "z": 5
+    },
+    "lights": [
+      {
+        "name": "\u5927\u5385\u4E3B\u706F",
+        "type": "Area",
+        "position": {
+          "x": 5.2,
+          "y": 5.8,
+          "z": 5
+        },
+        "euler": {
+          "x": 90,
+          "y": 0,
+          "z": 0
+        },
+        "color": {
+          "x": 0.72,
+          "y": 0.88,
+          "z": 1,
+          "w": 1
+        },
+        "intensity": 1100,
+        "areaSize": 4.2,
+        "baked": true
+      },
+      {
+        "name": "\u6536\u8D39\u5904\u8F85\u706F",
+        "type": "Area",
+        "position": {
+          "x": 8.2,
+          "y": 4.6,
+          "z": 7.7
+        },
+        "euler": {
+          "x": 90,
+          "y": 0,
+          "z": 0
+        },
+        "color": {
+          "x": 0.86,
+          "y": 0.95,
+          "z": 1,
+          "w": 1
+        },
+        "intensity": 620,
+        "areaSize": 2.4,
+        "baked": true
+      },
+      {
+        "name": "\u5165\u53E3\u6696\u5149",
+        "type": "Point",
+        "position": {
+          "x": 9.7,
+          "y": 2.9,
+          "z": 5
+        },
+        "color": {
+          "x": 1,
+          "y": 0.28,
+          "z": 0.18,
+          "w": 1
+        },
+        "intensity": 260,
+        "range": 5,
+        "baked": true
+      }
+    ]
+  },
+  "lookdevOverrides": {
+    "colorManagement": {
+      "exposure": -0.152003093
+    }
+  },
+  "edgar": {
+    "enabled": true,
+    "generatorSettings": "Assets/Resources/Level/GeneratorSettings.asset",
+    "doorPrefab": "Assets/Resources/Level/Door.prefab",
+    "allowRotation": true,
+    "occupiedCells": [
+      {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "x": 4,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 1
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 1
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 1
+      },
+      {
+        "x": 4,
+        "y": 0,
+        "z": 1
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "z": 2
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 2
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 2
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 2
+      },
+      {
+        "x": 4,
+        "y": 0,
+        "z": 2
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "z": 3
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 3
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 3
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 3
+      },
+      {
+        "x": 4,
+        "y": 0,
+        "z": 3
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "z": 4
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 4
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 4
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 4
+      },
+      {
+        "x": 4,
+        "y": 0,
+        "z": 4
+      }
+    ],
+    "doors": [
+      {
+        "name": "Door_North",
+        "position": {
+          "x": 4,
+          "y": 0,
+          "z": 8
+        },
+        "direction": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "width": 1,
+        "height": 1,
+        "repeat": 0
+      },
+      {
+        "name": "Door_South",
+        "position": {
+          "x": 6,
+          "y": 0,
+          "z": 2
+        },
+        "direction": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "width": 1,
+        "height": 1,
+        "repeat": 0
+      },
+      {
+        "name": "Door_West",
+        "position": {
+          "x": 2,
+          "y": 0,
+          "z": 4
+        },
+        "direction": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "width": 1,
+        "height": 1,
+        "repeat": 0
+      }
+    ]
+  },
+  "assets": [
+    {
+      "assetId": "SM_Hospital_WaitingHall_Shell",
+      "displayName": "\u7B49\u5F85\u5927\u5385\u7ED3\u6784",
+      "category": "Architecture",
+      "sourceCollection": "00_\u623F\u95F4\u7ED3\u6784",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "CombinedMesh",
+      "includeInRoom": true,
+      "requiredNameCounts": [
+        {
+          "prefix": "\u5357\u5899_",
+          "minimum": 8
+        },
+        {
+          "prefix": "\u897F\u5899_",
+          "minimum": 8
+        }
+      ],
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_ReceptionBooth",
+      "displayName": "\u6536\u8D39\u5904\u9694\u95F4",
+      "category": "Architecture",
+      "sourceObject": "\u3010\u6574\u4F53\u3011\u6536\u8D39\u5904\u9694\u95F4",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "CombinedMesh",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_ReceptionStaffDoor",
+      "displayName": "\u6536\u8D39\u5904\u5458\u5DE5\u95E8",
+      "category": "Interactive",
+      "sourceObject": "SM_\u533B\u9662\u6536\u8D39\u5904\u5458\u5DE5\u95E8_v01",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "Box",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_WaitingChair_Triple_A",
+      "displayName": "\u4E09\u8054\u7B49\u5019\u6905 A",
+      "category": "Furniture",
+      "sourceObject": "SM_\u533B\u9662\u7B49\u5019\u6905_\u4E09\u8054_A",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "Box",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_WaitingChair_Triple_B",
+      "displayName": "\u4E09\u8054\u7B49\u5019\u6905 B",
+      "category": "Furniture",
+      "sourceObject": "SM_\u533B\u9662\u7B49\u5019\u6905_\u4E09\u8054_B",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "Box",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_VendingMachine",
+      "displayName": "\u996E\u6599\u552E\u8D27\u673A",
+      "category": "Props",
+      "sourceObject": "SM_\u533B\u9662\u996E\u6599\u552E\u8D27\u673A_v01",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "Box",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_MagazineRack",
+      "displayName": "\u6742\u5FD7\u67B6",
+      "category": "Props",
+      "sourceObject": "SM_\u533B\u9662\u6742\u5FD7\u67B6_v01",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "Box",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_Poster_East_A",
+      "displayName": "\u4E1C\u5899\u6D77\u62A5",
+      "category": "Props",
+      "sourceObject": "\u5899\u9970\u6D77\u62A5_\u4E1C_01",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_Poster_North_A",
+      "displayName": "\u5317\u5899\u6D77\u62A5 A",
+      "category": "Props",
+      "sourceObject": "\u5899\u9970\u6D77\u62A5_\u5317_01",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_Poster_North_B",
+      "displayName": "\u5317\u5899\u6D77\u62A5 B",
+      "category": "Props",
+      "sourceObject": "\u5899\u9970\u6D77\u62A5_\u5317_02",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_WestWallNotice_Unconsciousness",
+      "displayName": "\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C\uFF1A\u5931\u53BB\u610F\u8BC6",
+      "category": "Props",
+      "sourceObject": "\u3010\u6574\u4F53\u3011\u897F\u5899\u5019\u8BCA\u63D0\u793A\u724C_\u5931\u53BB\u610F\u8BC6",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_ExteriorGreenCladding",
+      "displayName": "\u5916\u7ACB\u9762\u7EFF\u8272\u62A4\u5899\u677F",
+      "category": "Architecture",
+      "sourceObject": "\u3010\u6574\u4F53\u3011\u5916\u7ACB\u9762\u7EFF\u8272\u62A4\u5899\u677F",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_Plant_A",
+      "displayName": "\u533B\u9662\u7EFF\u690D A",
+      "category": "Props",
+      "sourceObject": "SM_\u533B\u9662\u7EFF\u690D_A",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_Plant_B",
+      "displayName": "\u533B\u9662\u7EFF\u690D B",
+      "category": "Props",
+      "sourceObject": "SM_\u533B\u9662\u7EFF\u690D_B",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "SM_Hospital_Plant_C",
+      "displayName": "\u533B\u9662\u7EFF\u690D C",
+      "category": "Props",
+      "sourceObject": "SM_\u533B\u9662\u7EFF\u690D_C",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_BloodPool",
+      "displayName": "\u5927\u5385\u8840\u6CCA",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u8840\u6CCA_\u5927\u5385\u5DE6\u4E0B",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_BloodTrail_Straight",
+      "displayName": "\u76F4\u5411\u8840\u5E26",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u76F4\u5411\u8840\u5E26_\u897F\u4FA7",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_BloodTrail_Curve",
+      "displayName": "\u5F27\u5F62\u8840\u5E26",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u5F27\u5F62\u8840\u5E26_\u897F\u5357\u8F6C\u89D2",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Document_Registration",
+      "displayName": "\u5730\u9762\u6302\u53F7\u8868",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6587\u4EF6_01_\u6302\u53F7\u8868.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Document_QueueSlip",
+      "displayName": "\u5730\u9762\u5019\u8BCA\u5355",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6587\u4EF6_02_\u5019\u8BCA\u5355.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Document_ExamChecklist",
+      "displayName": "\u5730\u9762\u68C0\u67E5\u8868",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6587\u4EF6_03_\u68C0\u67E5\u8868.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Document_FoldedLeaflet",
+      "displayName": "\u5730\u9762\u6298\u53E0\u8BF4\u660E\u5355",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6587\u4EF6_04_\u6298\u53E0\u8BF4\u660E\u5355.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Magazine_NatureTravel",
+      "displayName": "\u5730\u9762\u81EA\u7136\u65C5\u884C\u6742\u5FD7",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6742\u5FD7_01_\u81EA\u7136\u65C5\u884C.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Magazine_HomeLife",
+      "displayName": "\u5730\u9762\u5BB6\u5C45\u751F\u6D3B\u6742\u5FD7",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6742\u5FD7_02_\u5BB6\u5C45\u751F\u6D3B.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Magazine_HealthInfo",
+      "displayName": "\u5730\u9762\u5065\u5EB7\u8D44\u8BAF\u6742\u5FD7",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6742\u5FD7_03_\u5065\u5EB7\u8D44\u8BAF.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_Magazine_WaitingRoom",
+      "displayName": "\u5730\u9762\u5019\u8BCA\u8BFB\u7269",
+      "category": "Decals",
+      "sourceObject": "DECAL_\u6742\u5FD7_04_\u5019\u8BCA\u8BFB\u7269.001",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 1,
+      "joinGroups": []
+    },
+    {
+      "assetId": "DECAL_Hospital_BloodyHandprint_EastWall",
+      "displayName": "\u4E1C\u5899\u8840\u624B\u5370",
+      "category": "Decals",
+      "sourceObject": "\u3010\u6574\u4F53\u3011\u4E1C\u5899\u8840\u624B\u5370\u8D34\u82B1",
+      "exportMode": "Hierarchy",
+      "modifierPolicy": "Keep",
+      "colliderPolicy": "None",
+      "includeInRoom": true,
+      "expectedMeshCount": 6,
+      "joinGroups": []
+    }
+  ],
+  "materialClasses": {
+    "GroundPaper": {
+      "albedoMultiplier": 0.82,
+      "metallic": 0.0,
+      "smoothness": 0.05,
+      "emissionIntensity": 0.0
+    },
+    "GroundBloodDecal": {
+      "albedoMultiplier": 1.15,
+      "metallic": 0.0,
+      "smoothness": 0.42,
+      "emissionIntensity": 0.0
+    },
+    "WallArtwork": {
+      "albedoMultiplier": 0.65,
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "emissionIntensity": 0.0
+    },
+    "WallBloodDecal": {
+      "albedoMultiplier": 1.0,
+      "baseColor": [
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "metallic": 0.0,
+      "smoothness": 0.32,
+      "emissionIntensity": 0.0
+    }
+  },
+  "materialOverrides": [
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u62C9\u4E1D\u91D1\u5C5E",
+      "baseColor": [
+        0.36,
+        0.4,
+        0.41,
+        1.0
+      ],
+      "metallic": 0.78,
+      "smoothness": 0.82
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u6DF1\u8272\u91D1\u5C5E",
+      "baseColor": [
+        0.06,
+        0.07,
+        0.08,
+        1.0
+      ],
+      "metallic": 0.55,
+      "smoothness": 0.72
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u6536\u8D39\u53F0",
+      "baseColor": [
+        0.42,
+        0.46,
+        0.44,
+        1.0
+      ],
+      "metallic": 0.55,
+      "smoothness": 0.8
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u72EC\u7ACB\u6587\u4EF6\u8D34\u82B1",
+      "materialClass": "GroundPaper",
+      "baseColor": [
+        0.58,
+        0.56,
+        0.5,
+        1.0
+      ],
+      "alphaCutoff": 0.08
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u72EC\u7ACB\u6742\u5FD7\u8D34\u82B1",
+      "materialClass": "GroundPaper",
+      "baseColor": [
+        0.72,
+        0.72,
+        0.68,
+        1.0
+      ],
+      "smoothness": 0.08,
+      "alphaCutoff": 0.08
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u7EB8\u5F20",
+      "materialClass": "GroundPaper",
+      "baseColor": [
+        0.56,
+        0.52,
+        0.42,
+        1.0
+      ]
+    },
+    {
+      "sourceMaterial": "M_\u7B49\u5F85\u5927\u5385_\u8840\u6CCA_A.003",
+      "materialClass": "GroundBloodDecal"
+    },
+    {
+      "sourceMaterial": "M_\u7B49\u5F85\u5927\u5385_\u76F4\u5411\u8840\u5E26_A.003",
+      "materialClass": "GroundBloodDecal"
+    },
+    {
+      "sourceMaterial": "M_\u7B49\u5F85\u5927\u5385_\u5F27\u5F62\u8840\u5E26_A.003",
+      "materialClass": "GroundBloodDecal"
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u8840\u624B\u5370\u8D34\u82B1",
+      "materialClass": "WallBloodDecal",
+      "alphaCutoff": 0.18,
+      "doubleSided": true
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u53F3\u624B\u8840\u5370\u8D34\u82B1",
+      "materialClass": "WallBloodDecal",
+      "alphaCutoff": 0.18,
+      "doubleSided": true
+    },
+    {
+      "sourceMaterial": "M_\u5927\u5385_\u5019\u8BCA\u63D0\u793A\u724C_\u70D8\u7119\u5185\u5BB9",
+      "materialClass": "WallArtwork",
+      "baseColor": [
+        0.74,
+        0.72,
+        0.68,
+        1.0
+      ],
+      "smoothness": 0.1
+    }
+  ]
+}
