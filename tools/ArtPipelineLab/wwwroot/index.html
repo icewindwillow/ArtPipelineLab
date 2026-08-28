@@ -1,98 +1,568 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SimDM 本地 Blender 到 Unity 资产流水线">
-  <title>SimDM Art Pipeline Lab</title>
-  <link rel="stylesheet" href="/styles.css">
-</head>
-<body>
-  <main class="shell">
-    <header class="hero">
-      <div>
-        <p class="eyebrow">SIMDM / LOCAL TOOLCHAIN</p>
-        <h1>Art Pipeline Lab</h1>
-        <p class="lede">把 Blender 资产整理、去重、导出和 Unity 验收收束成一条可复查的本地流水线。</p>
-      </div>
-      <div class="health" id="health"><span class="pulse"></span>正在检查工具链</div>
-    </header>
-
-    <section class="control card">
-      <div class="field grow">
-        <label for="profile">资产包 Profile</label>
-        <select id="profile"></select>
-      </div>
-      <label class="check"><input id="captureReference" type="checkbox" checked> 生成 LookDev 参考图（较慢，建议保留）</label>
-      <button id="discoverBlender" class="ghost" type="button">识别已打开 Blender</button>
-      <button id="audit" class="primary">开始只读审计</button>
-      <button id="register" class="ghost">注册 Asset Library</button>
-      <button id="cancel" class="ghost" disabled>取消任务</button>
-    </section>
-
-    <section id="blenderSessions" class="card blender-sessions hidden" aria-live="polite"></section>
-
-    <section id="portablePlan" class="portable-plan card" aria-live="polite"></section>
-
-    <section class="stage-strip" aria-label="流水线阶段">
-      <div data-stage="audit"><span>01</span>只读审计</div>
-      <div data-stage="review"><span>02</span>人工确认</div>
-      <div data-stage="blender"><span>03</span>Blender 整理</div>
-      <div data-stage="unity"><span>04</span>Unity 构建</div>
-      <div data-stage="lighting"><span>05</span>私有光照提取</div>
-      <div data-stage="edgar"><span>06</span>Edgar 验证</div>
-      <div data-stage="done"><span>07</span>验收完成</div>
-    </section>
-
-    <section class="summary-grid">
-      <article class="card metric"><p>任务状态</p><strong id="state">尚未开始</strong><small id="stage">选择 Profile 后开始</small></article>
-      <article class="card metric"><p>Mesh / 对象</p><strong id="meshCount">—</strong><small>源文件只读统计</small></article>
-      <article class="card metric"><p>精确重复组</p><strong id="duplicateCount">—</strong><small>默认建议共享数据</small></article>
-      <article class="card metric"><p>已识别资产</p><strong id="assetCount">—</strong><small>Profile + Blender 元数据</small></article>
-      <article class="card metric"><p>修改器</p><strong id="modifierCount">—</strong><small>Join 前按规则处理</small></article>
-    </section>
-
-    <section class="workspace">
-      <article class="card review-panel">
-        <div class="section-heading">
-          <div><p class="eyebrow">REVIEW GATE</p><h2>需要人工确认的处理项</h2></div>
-          <div class="actions"><button id="approve" disabled>确认清单</button><button id="run" class="primary" disabled>执行完整流水线</button></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="SimDM 本地 Blender 到 Unity 资产流水线" />
+    <title>SimDM · 资产工作台</title>
+    <link rel="stylesheet" href="/styles.css?v=20260827-quiet-picker" />
+    <link rel="stylesheet" href="/hardware.css?v=20260828-ai-screen" />
+    <link rel="stylesheet" href="/settings.css?v=20260828-ai-config" />
+    <link rel="stylesheet" href="/drawer.css?v=20260828-simple-outer-panel" />
+  </head>
+  <body class="quiet-ui">
+    <main class="shell">
+      <header class="hero">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <div>
+            <h1>资产工作台</h1>
+            <p>Blender → Unity</p>
+          </div>
         </div>
-        <label class="writeback-option">
-          <input id="writeSource" type="checkbox" disabled>
-          <span><strong>完成派生整理后写回并清理源 .blend</strong><small id="writeSourceHelp">先做只读审计；仅 Profile 明确授权时可选。写回前会自动生成并校验完整备份。</small></span>
-        </label>
-        <details id="portableProgress" class="audit-detail portable-progress" open>
-          <summary>房间私有烘焙光照 <span id="portableProgressSummary">读取 Profile…</span></summary>
-          <div id="portableProgressDetails"></div>
-        </details>
-        <div id="blocking" class="notice hidden"></div>
-        <div id="groups" class="groups empty">审计完成后，这里会列出精确重复组、低置信候选和 Profile 中声明的 Join 组。</div>
-        <details class="audit-detail" open>
-          <summary>资产识别与贴图化 <span id="assetSummary"></span></summary>
-          <div class="table-wrap"><table><thead><tr><th>资产 / 阶段</th><th>来源</th><th>对象</th><th>状态</th></tr></thead><tbody id="assetRows"></tbody></table></div>
-        </details>
-        <details class="audit-detail" open>
-          <summary>对象树与修改器 <span id="objectSummary"></span></summary>
-          <div class="table-wrap"><table><thead><tr><th>对象</th><th>类型</th><th>Mesh</th><th>材质</th><th>修改器 / 风险</th></tr></thead><tbody id="objectRows"></tbody></table></div>
-        </details>
+        <div class="health" id="health">
+          <span class="pulse"></span>检查连接…
+        </div>
+      </header>
+      <div id="deviceAssembly" class="device-assembly">
+        <section class="workspace device-console">
+          <span class="chassis-screw top-left" aria-hidden="true"></span>
+          <span class="chassis-screw top-right" aria-hidden="true"></span>
+          <span class="chassis-screw bottom-left" aria-hidden="true"></span>
+          <span class="chassis-screw bottom-right" aria-hidden="true"></span>
+          <div class="panel-bay">
+            <div
+              id="standardPanel"
+              class="main-column hardware-chassis standard-panel"
+              aria-label="标准控制面板"
+            >
+              <section class="card source-card">
+                <div class="section-heading">
+                  <p class="eyebrow">当前文件</p>
+                  <button id="discoverBlender" class="ghost" type="button">
+                    选择文件
+                  </button>
+                </div>
+                <h2 id="sourceFile">选择 Blender 文件</h2>
+                <p id="sourceHint" class="source-hint">
+                  读取已保存的文件，源文件保持不变。
+                </p>
+              </section>
+              <section class="instrument card" aria-label="处理进度">
+                <div class="status-readout">
+                  <div class="instrument-heading">
+                    <div>
+                      <p class="eyebrow">处理进度</p>
+                      <h2 id="state">准备就绪</h2>
+                    </div>
+                    <span class="instrument-badge" aria-hidden="true"
+                      >AUTO</span
+                    >
+                  </div>
+                  <p id="stage" class="stage-caption">选择文件后开始</p>
+                </div>
+                <div class="progress-label">
+                  <span id="progressCaption">等待开始</span
+                  ><span id="progressCount">0 / 5</span>
+                </div>
+                <div class="meter-housing">
+                  <progress
+                    id="pipelineProgress"
+                    max="5"
+                    value="0"
+                    aria-label="已完成阶段"
+                  ></progress>
+                </div>
+                <div class="stage-strip" aria-label="流水线阶段">
+                  <div
+                    data-stage="audit"
+                    role="img"
+                    aria-label="检查文件：未开始"
+                  >
+                    <span class="lamp" aria-hidden="true"></span
+                    ><strong>检查文件</strong>
+                  </div>
+                  <div
+                    data-stage="review"
+                    role="img"
+                    aria-label="确认方案：未开始"
+                  >
+                    <span class="lamp" aria-hidden="true"></span
+                    ><strong>确认方案</strong>
+                  </div>
+                  <div
+                    data-stage="blender"
+                    role="img"
+                    aria-label="整理资产：未开始"
+                  >
+                    <span class="lamp" aria-hidden="true"></span
+                    ><strong>整理资产</strong>
+                  </div>
+                  <div
+                    data-stage="unity"
+                    role="img"
+                    aria-label="构建场景：未开始"
+                  >
+                    <span class="lamp" aria-hidden="true"></span
+                    ><strong>构建场景</strong>
+                  </div>
+                  <div
+                    data-stage="done"
+                    role="img"
+                    aria-label="完成验收：未开始"
+                  >
+                    <span class="lamp" aria-hidden="true"></span
+                    ><strong>完成验收</strong>
+                  </div>
+                </div>
+                <div class="main-actions">
+                  <button
+                    id="primaryAction"
+                    class="primary"
+                    type="button"
+                    disabled
+                  >
+                    开始处理</button
+                  ><button id="cancel" class="ghost hidden" disabled>
+                    取消
+                  </button>
+                  <button
+                    id="advancedSettingsButton"
+                    class="drawer-toggle"
+                    type="button"
+                    aria-controls="technicalDetails"
+                    aria-expanded="false"
+                  >
+                    <span class="drawer-button-mark" aria-hidden="true"></span
+                    >高级设置
+                  </button>
+                </div>
+                <div id="aiIndicator" class="ai-indicator" data-state="idle">
+                  <span class="ai-status-lamp" aria-hidden="true"></span>
+                  <div
+                    class="ai-indicator-copy"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <strong id="aiIndicatorLabel">AI 待机</strong>
+                    <small id="aiIndicatorDetail">可选，不影响正常转换</small>
+                  </div>
+                  <button id="aiReview" class="ghost" type="button" disabled>
+                    AI 处理
+                  </button>
+                </div>
+                <section
+                  id="reviewStatus"
+                  class="notice hidden"
+                  role="status"
+                  aria-live="polite"
+                ></section>
+                <p id="actionError" class="risk hidden" role="alert"></p>
+              </section>
+              <div class="controller-bezel" aria-hidden="true">
+                <span>SIMDM</span><span class="chassis-vents"></span>
+              </div>
+            </div>
+            <section
+              id="technicalDetails"
+              class="equipment-drawer"
+              aria-label="高级设置与检查详情"
+              aria-hidden="true"
+              inert
+            >
+              <div class="drawer-clip">
+                <div class="drawer-tray">
+                  <div class="drawer-crossbar">
+                    <span class="drawer-fastener" aria-hidden="true"></span>
+                    <button
+                      id="drawerClose"
+                      class="drawer-handle"
+                      type="button"
+                      aria-label="返回主面板"
+                      title="返回主面板"
+                    >
+                      <span aria-hidden="true">←</span> 返回主面板
+                    </button>
+                    <strong class="panel-title">高级设置</strong>
+                  </div>
+                  <nav
+                    class="settings-tabs"
+                    role="tablist"
+                    aria-label="高级设置分页"
+                  >
+                    <button
+                      id="settingsTabOutput"
+                      type="button"
+                      role="tab"
+                      aria-controls="settingsPageOutput"
+                      aria-selected="true"
+                      tabindex="0"
+                    >
+                      <span class="tab-lamp" aria-hidden="true"></span
+                      >输出</button
+                    ><button
+                      id="settingsTabLighting"
+                      type="button"
+                      role="tab"
+                      aria-controls="settingsPageLighting"
+                      aria-selected="false"
+                      tabindex="-1"
+                    >
+                      <span class="tab-lamp" aria-hidden="true"></span
+                      >光照</button
+                    ><button
+                      id="settingsTabMaterials"
+                      type="button"
+                      role="tab"
+                      aria-controls="settingsPageMaterials"
+                      aria-selected="false"
+                      tabindex="-1"
+                    >
+                      <span class="tab-lamp" aria-hidden="true"></span
+                      >材质</button
+                    ><button
+                      id="settingsTabOptimize"
+                      type="button"
+                      role="tab"
+                      aria-controls="settingsPageOptimize"
+                      aria-selected="false"
+                      tabindex="-1"
+                    >
+                      <span class="tab-lamp" aria-hidden="true"></span
+                      >优化</button
+                    ><button
+                      id="settingsTabInspection"
+                      type="button"
+                      role="tab"
+                      aria-controls="settingsPageInspection"
+                      aria-selected="false"
+                      tabindex="-1"
+                    >
+                      <span class="tab-lamp" aria-hidden="true"></span>检查
+                    </button><button id="settingsTabAI" type="button" role="tab" aria-controls="settingsPageAI" aria-selected="false" tabindex="-1"><span class="tab-lamp" aria-hidden="true"></span>AI</button>
+                  </nav>
+                  <div class="technical-content">
+                    <form id="settingsForm" class="settings-panel">
+                      <div class="settings-header">
+                        <div>
+                          <p class="eyebrow">转换设置</p>
+                          <h2 id="settingsFile">当前文件</h2>
+                        </div>
+                        <span id="sourcePolicy" class="settings-badge"
+                          >源文件只读</span
+                        >
+                      </div>
+                      <fieldset id="settingsFields">
+                        <legend class="sr-only">当前文件转换选项</legend>
+                        <div id="settingsBody"></div>
+                      </fieldset>
+                      <div class="settings-footer">
+                        <p id="settingsStatus" role="status" aria-live="polite">
+                          展开后读取当前文件的转换设置。
+                        </p>
+                        <div>
+                          <button id="resetSettings" type="button" disabled>
+                            重新载入</button
+                          ><button
+                            id="saveSettings"
+                            type="submit"
+                            class="primary"
+                            disabled
+                          >
+                            保存设置
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                    <section
+                      id="settingsPageInspection"
+                      class="settings-sheet inspection-sheet"
+                      role="tabpanel"
+                      aria-labelledby="settingsTabInspection"
+                      hidden
+                      inert
+                    >
+                      <section id="ownershipReview" class="notice hidden">
+                        <p id="ownershipSummary"></p>
+                        <button id="ownershipOpen" type="button">
+                          确认导出归属
+                        </button>
+                      </section>
+                      <details
+                        class="inspection-panel"
+                        id="inspectionDetails"
+                        open
+                      >
+                        <summary>
+                          检查记录与输出文件 <span>技术细节</span>
+                        </summary>
+                        <div class="inspection-content">
+                          <div class="advanced-controls">
+                            <label class="check"
+                              ><input
+                                id="captureReference"
+                                type="checkbox"
+                                checked
+                              />
+                              生成视觉参考图</label
+                            ><button id="register" class="ghost">
+                              注册 Asset Library
+                            </button>
+                          </div>
+                          <div hidden>
+                            <select
+                              id="profile"
+                              aria-label="内部转换配置"
+                            ></select>
+                            <button id="audit">开始只读审计</button
+                            ><button id="approve" disabled>确认清单</button
+                            ><button id="run" disabled>执行完整流水线</button>
+                          </div>
+                          <div class="technical-metrics">
+                            <span
+                              >Mesh / 对象
+                              <strong id="meshCount">—</strong></span
+                            ><span
+                              >重复组
+                              <strong id="duplicateCount">—</strong></span
+                            ><span>资产 <strong id="assetCount">—</strong></span
+                            ><span id="modifierMetric" hidden
+                              >修改器
+                              <strong id="modifierCount">—</strong></span
+                            >
+                          </div>
+                          <section
+                            id="portablePlan"
+                            class="portable-plan"
+                          ></section>
+                          <div
+                            id="blocking"
+                            class="notice hidden"
+                            tabindex="-1"
+                          ></div>
+                          <input
+                            id="writeSource"
+                            type="checkbox"
+                            hidden
+                            disabled
+                          />
+                          <details
+                            id="portableProgress"
+                            class="audit-detail portable-progress"
+                          >
+                            <summary>
+                              房间私有烘焙光照
+                              <span id="portableProgressSummary"
+                                >读取 Profile…</span
+                              >
+                            </summary>
+                            <div id="portableProgressDetails"></div>
+                          </details>
+                          <div id="groups" class="groups empty">
+                            审计完成后，这里会列出精确重复组、低置信候选和
+                            Profile 中声明的 Join 组。
+                          </div>
+                          <details class="audit-detail">
+                            <summary>
+                              资产识别与贴图化 <span id="assetSummary"></span>
+                            </summary>
+                            <div class="table-wrap">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th>资产 / 阶段</th>
+                                    <th>来源</th>
+                                    <th>对象</th>
+                                    <th>状态</th>
+                                  </tr>
+                                </thead>
+                                <tbody id="assetRows"></tbody>
+                              </table>
+                            </div>
+                          </details>
+                          <details class="audit-detail">
+                            <summary>
+                              场景模型合批审阅
+                              <span id="sceneBatchingSummary"></span>
+                            </summary>
+                            <div id="sceneBatchingAudit"></div>
+                          </details>
+                          <details
+                            id="objectDiagnostics"
+                            class="audit-detail"
+                            hidden
+                          >
+                            <summary>
+                              对象树与修改器 <span id="objectSummary"></span>
+                            </summary>
+                            <div class="table-wrap">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th>对象</th>
+                                    <th>类型</th>
+                                    <th>Mesh</th>
+                                    <th>材质</th>
+                                    <th>修改器 / 风险</th>
+                                  </tr>
+                                </thead>
+                                <tbody id="objectRows"></tbody>
+                              </table>
+                            </div>
+                          </details>
+                          <details class="audit-detail">
+                            <summary>
+                              材质兼容性 <span id="materialSummary"></span>
+                            </summary>
+                            <div class="table-wrap">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th>材质</th>
+                                    <th>Blender 分类</th>
+                                    <th>来源</th>
+                                    <th>URP/Lit</th>
+                                    <th>节点</th>
+                                    <th>说明</th>
+                                  </tr>
+                                </thead>
+                                <tbody id="materialRows"></tbody>
+                              </table>
+                            </div>
+                          </details>
+                          <details class="audit-detail">
+                            <summary>
+                              Blender LookDev <span id="lookdevSummary"></span>
+                            </summary>
+                            <div id="lookdevDetails"></div>
+                          </details>
+                          <section id="results" class="results hidden">
+                            <p id="edgarResult" class="settings-readout"></p>
+                            <p class="eyebrow">OUTPUTS</p>
+                            <h2>稳定输出</h2>
+                            <div id="sceneMeshBatchingResult"></div>
+                            <div id="decalBatchingResult"></div>
+                            <div id="portableLightingResult"></div>
+                            <div id="resultLinks"></div>
+                          </section>
+                        </div>
+                      </details>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+          <aside class="card log-panel">
+            <div class="section-heading">
+              <h2>执行记录</h2>
+              <span class="log-indicator" aria-hidden="true"></span>
+            </div>
+            <div class="crt-screen">
+              <p
+                id="aiActivity"
+                class="ai-activity hidden"
+                role="status"
+                aria-live="polite"
+              ></p>
+              <pre id="logs">等待开始…</pre>
+            </div>
+            <div class="monitor-bezel" aria-hidden="true">
+              <span>SIMDM</span>
+              <div class="monitor-vents"></div>
+              <i></i>
+            </div>
+          </aside>
+        </section>
+      </div>
+      <dialog
+        id="ownershipDialog"
+        class="card ai-panel"
+        aria-labelledby="ownershipTitle"
+      >
+        <div class="section-heading">
+          <h2 id="ownershipTitle">需要确认导出归属</h2>
+          <button id="ownershipClose" type="button">稍后处理</button>
+        </div>
+        <p>
+          已自动处理能确定的重复项。以下对象只会在选中的资产中保留，避免同位重叠；本次选择不会改动源
+          Blender。
+        </p>
+        <div id="ownershipChoices"></div>
+        <div class="main-actions">
+          <button id="ownershipAi" type="button">让 AI 帮我判断</button
+          ><button id="ownershipConfirm" type="button" disabled>
+            保留本次选择
+          </button>
+        </div>
+      </dialog>
+      <dialog
+        id="filePicker"
+        class="card file-picker hidden"
+        aria-labelledby="filePickerTitle"
+      >
+        <div class="section-heading">
+          <h2 id="filePickerTitle">选择 Blender 文件</h2>
+          <button id="filePickerClose" class="ghost" type="button">取消</button>
+        </div>
+        <p class="source-hint">请先在 Blender 中保存最新修改。</p>
+        <section
+          id="blenderSessions"
+          class="blender-sessions"
+          aria-live="polite"
+        ></section>
         <details class="audit-detail">
-          <summary>材质兼容性 <span id="materialSummary"></span></summary>
-          <div class="table-wrap"><table><thead><tr><th>材质</th><th>Blender 分类</th><th>来源</th><th>URP/Lit</th><th>节点</th><th>说明</th></tr></thead><tbody id="materialRows"></tbody></table></div>
+          <summary>其他已保存的文件</summary>
+          <div class="saved-file-picker">
+            <label for="fileProfile" class="sr-only"
+              >已保存的 Blender 文件</label
+            ><select id="fileProfile"></select
+            ><button id="useSavedFile" type="button">使用所选文件</button>
+          </div>
         </details>
-        <details class="audit-detail" open>
-          <summary>Blender LookDev <span id="lookdevSummary"></span></summary>
-          <div id="lookdevDetails"></div>
-        </details>
-        <section id="results" class="results hidden"><p class="eyebrow">OUTPUTS</p><h2>稳定输出</h2><div id="portableLightingResult"></div><div id="resultLinks"></div></section>
-      </article>
-
-      <aside class="card log-panel">
-        <div class="section-heading"><div><p class="eyebrow">LIVE LOG</p><h2>执行记录</h2></div></div>
-        <pre id="logs">等待任务…</pre>
-      </aside>
-    </section>
-  </main>
-  <script src="/app.js"></script>
-</body>
+      </dialog>
+      <dialog
+        id="aiPanel"
+        class="card ai-panel ai-screen hidden"
+        aria-labelledby="aiTitle"
+      >
+        <div class="section-heading">
+          <h2 id="aiTitle">AI 处理 · ChatGPT / Codex</h2>
+          <button id="aiClose" type="button" class="hardware-button">收回 AI 屏幕</button>
+        </div>
+        <p>
+          仅分析本次审计摘要。可应用修复限于补齐缺失的 Profile
+          材质分类；其他问题给出建议。不会修改源 Blender，也不会自动批准转换。
+        </p>
+        <p id="aiStatus" role="status" aria-live="polite"></p>
+        <button id="aiSend" class="primary hidden" type="button">
+          确认发送到 ChatGPT / Codex
+        </button>
+        <button id="aiApply" class="primary hidden" type="button">
+          确认应用修复并重新审计
+        </button>
+        <button id="aiRetry" class="ghost hidden" type="button">重试</button>
+        <div id="aiBody"></div>
+      </dialog>
+    </main>
+    <script defer src="/modules/core.js?v=20260828-retractable"></script>
+    <script defer src="/modules/profiles.js?v=20260828-auto-cleanup"></script>
+    <script defer src="/modules/jobs.js?v=20260828-auto-cleanup"></script>
+    <script defer src="/modules/review.js?v=20260828-auto-cleanup"></script>
+    <script
+      defer
+      src="/modules/audit-details.js?v=20260828-auto-cleanup"
+    ></script>
+    <script defer src="/modules/lighting.js?v=20260827-quiet-picker"></script>
+    <script defer src="/modules/results.js?v=20260827-settings"></script>
+    <script defer src="/modules/ai.js?v=20260828-ai-screen"></script>
+    <script defer src="/modules/dashboard.js?v=20260828-side-panel"></script>
+    <script defer src="/modules/ownership.js?v=20260828-ownership"></script>
+    <script defer src="/modules/drawer.js?v=20260828-mechanical-panel"></script>
+    <script
+      defer
+      src="/modules/settings.js?v=20260828-ai-config"
+    ></script>
+    <script defer src="/app.js?v=20260827-quiet-picker"></script>
+  </body>
 </html>

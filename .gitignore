@@ -1,68 +1,10 @@
-# Unity generated
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Bb]uild/
-[Bb]uilds/
-Logs/
-UserSettings/
-
-# IDE / OS
-.idea/
+bin/
+obj/
+publish/
 .vs/
-.vscode/
-*.csproj
-*.sln
-.DS_Store
-Thumbs.db
-
-# Unity asset meta (keep these - they're needed)
-# *.meta is intentionally NOT ignored
-Assets/Plug_in/AdvancedPeopleSystem2/BlenderSources.unitypackage
-Assets/Plug_in/AdvancedPeopleSystem2/BlenderSources.unitypackage.meta
-
-# Plugins (third-party)
-Assets/Plugins/
-
-# Code generation / tools
-.codely*/
-.codelyignore
-.com-unity-codely.json
-
-# Local LLM credentials
-Assets/Resources/LLMSecrets.asset
-
-# Local-only game font (download separately when needed)
-Assets/Resources/Fonts/SourceHanSansSC/
-
-# Recovery
-Assets/_Recovery/
-
-# Screenshots
-screenshots/
-
-# Debug sessions
-.dbg/
-mem-log/
-mono_crash.mem.*.blob
-
-# Tool build artifacts
-tools/DialogueLab/bin/
-tools/ArtPipelineLab/bin/
-tools/ArtPipelineLab/obj/
-__pycache__/
-*.pyc
-
-# Local Art Pipeline job queue, reports and heartbeats
-Library/ArtPipeline/
-
-# Blender local backups and autosave copies
-Blender/Backups/
-*.blend1
-*.blend2
-
-# Vendored third-party MCP server (local only)
-unity-prefab-parser-mcp/
-
-# Codex local tool state and generated MCP assets
-.codex/
+.idea/
+Library/
+*.user
+*.suo
+artpipelinelab.pid
+artpipelinelab.log

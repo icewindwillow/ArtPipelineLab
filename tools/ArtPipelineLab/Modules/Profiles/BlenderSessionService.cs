@@ -169,7 +169,7 @@ public sealed class BlenderSessionService
             Render = new RenderProfile
             {
                 Lightmapper = "GPU",
-                PortableLighting = new PortableLightingProfile { Enabled = false },
+                PortableLighting = new PortableLightingProfile { Enabled = true },
             },
             Lookdev = new LookdevCaptureProfile { CaptureReference = true, ReferenceMaxDimension = 1024 },
             Edgar = new EdgarProfile { Enabled = false },
@@ -275,39 +275,4 @@ public sealed class BlenderSessionService
 
     private static string DeriveDisplayName(string sourceBlend, int x, int z) =>
         $"{Path.GetFileNameWithoutExtension(sourceBlend).Replace('_', ' ')}（草稿 {x}×{z}）";
-}
-
-public sealed class BlenderSessionDiscoveryResponse
-{
-    public List<BlenderSessionCandidate> Sessions { get; set; } = new();
-    public List<BlenderSessionCandidate> RepositoryCandidates { get; set; } = new();
-    public string Warning { get; set; } = "";
-    public string Diagnostic { get; set; } = "";
-}
-
-public sealed class BlenderSessionCandidate
-{
-    public string ProcessId { get; set; } = "";
-    public string WindowTitle { get; set; } = "";
-    public string FileName { get; set; } = "";
-    public string SourceBlend { get; set; } = "";
-    public bool Eligible { get; set; }
-    public string ExistingProfileId { get; set; } = "";
-    public string Status { get; set; } = "";
-}
-
-public sealed class ProfileBootstrapRequest
-{
-    public string SourceBlend { get; set; } = "";
-    public string ProfileId { get; set; } = "";
-    public string PackId { get; set; } = "";
-    public string DisplayName { get; set; } = "";
-}
-
-public sealed class ProfileBootstrapResponse
-{
-    public string ProfileId { get; set; } = "";
-    public string SourceBlend { get; set; } = "";
-    public string PackId { get; set; } = "";
-    public string Message { get; set; } = "";
 }

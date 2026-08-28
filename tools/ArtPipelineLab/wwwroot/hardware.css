@@ -1,0 +1,618 @@
+/* Controller enclosure. Decorative only; behavior stays in the feature modules. */
+.quiet-ui .device-console {
+  position: relative;
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
+  border: 1px solid #62695e;
+  border-bottom: 6px solid #182018;
+  border-radius: 24px 24px 28px 28px;
+  background:
+    linear-gradient(115deg, #ffffff06, transparent 40%),
+    linear-gradient(140deg, #454d43, #333d33 48%, #2b342c);
+  box-shadow:
+    inset 2px 2px 1px #89917b55,
+    inset -2px -3px 2px #0d170bb0,
+    0 14px 28px #0006;
+}
+.quiet-ui .device-console > .hardware-chassis {
+  gap: 14px;
+  padding: 24px 23px 0;
+  grid-template-rows: auto 1fr auto;
+}
+.quiet-ui .device-console > .log-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px 23px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.device-console > .log-panel::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 38px;
+  left: 0;
+  width: 1px;
+  background: #1a2519;
+  box-shadow: 1px 0 #77836855;
+  pointer-events: none;
+}
+.device-console .crt-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.quiet-ui .device-console .crt-screen pre {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 0;
+}
+.device-console .monitor-bezel {
+  flex-shrink: 0;
+  height: 38px;
+}
+.chassis-screw {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #7a8170, #323c2d);
+  border: 1px solid #252f22;
+  box-shadow:
+    0 1px #82907555,
+    inset 0 1px #a1aa8566;
+  pointer-events: none;
+}
+.chassis-screw::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 2px;
+  height: 1px;
+  background: #172014;
+  box-shadow: 0 1px #a8ad8344;
+  transform: rotate(-35deg);
+}
+.chassis-screw.top-left {
+  top: 10px;
+  left: 11px;
+}
+.chassis-screw.top-right {
+  top: 10px;
+  right: 11px;
+}
+.chassis-screw.bottom-left {
+  bottom: 12px;
+  left: 11px;
+}
+.chassis-screw.bottom-right {
+  bottom: 12px;
+  right: 11px;
+}
+.quiet-ui .hardware-chassis .card {
+  border-radius: 11px;
+  background: linear-gradient(135deg, #303930, #29322b);
+  border: 1px solid #1b251a;
+  border-bottom-color: #646f5955;
+  box-shadow:
+    inset 0 1px 3px #111c0c88,
+    0 1px 0 #828d7355;
+}
+.hardware-chassis .source-card {
+  padding: 18px 20px;
+}
+.hardware-chassis .source-card .section-heading {
+  align-items: center;
+  flex-direction: row;
+}
+.quiet-ui .hardware-chassis .eyebrow {
+  color: #c0c6b0;
+  text-shadow: 0 1px #14200e;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.quiet-ui .hardware-chassis #sourceFile {
+  margin: 18px 0 11px;
+  padding: 14px 13px;
+  border: 3px solid #1a241a;
+  border-bottom-color: #536349;
+  border-radius: 5px;
+  background: linear-gradient(165deg, #101a12, #19251a);
+  box-shadow:
+    inset 0 2px 8px #030903bb,
+    0 1px #88957533;
+  color: #c1d0a6;
+  font:
+    500 clamp(12px, 1.35vw, 16px)/1.6 ui-monospace,
+    "PingFang SC",
+    monospace;
+  text-shadow: 0 0 3px #bdd6a122;
+}
+.hardware-chassis .source-hint {
+  color: #a4ae98;
+  font-size: 10px;
+}
+.quiet-ui .hardware-chassis .instrument {
+  padding: 18px 20px 22px;
+  background: linear-gradient(145deg, #333c32, #2d352e);
+}
+.status-readout {
+  margin: -1px -1px 21px;
+  padding: 15px 16px 13px;
+  border: 3px solid #182217;
+  border-bottom-color: #5e6a4e;
+  border-right-color: #424e37;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 50% 10%, #1e2d1e, #142015 85%);
+  box-shadow:
+    inset 0 2px 10px #02090299,
+    0 1px #8d9b7433;
+}
+.quiet-ui .status-readout .eyebrow {
+  color: #8fa37e;
+  text-shadow: none;
+}
+.status-readout #state {
+  color: #d0dfb1;
+  margin-top: 8px;
+  font-size: 25px;
+  text-shadow: 0 0 5px #b9d99722;
+}
+.status-readout .stage-caption {
+  color: #a4b595;
+  margin: 8px 0 0;
+  font-size: 11px;
+  min-height: 17px;
+}
+.status-readout .instrument-badge {
+  color: #99ad83;
+  border-color: #47543b;
+  box-shadow: none;
+  background: #101b1255;
+}
+.hardware-chassis .progress-label {
+  color: #b7c2a5;
+  font-size: 10px;
+  text-shadow: 0 1px #182014;
+}
+.meter-housing {
+  position: relative;
+  padding: 4px;
+  border-radius: 5px;
+  border: 1px solid #141e11;
+  border-bottom-color: #6c775c;
+  background: linear-gradient(#152011, #26301f);
+  box-shadow:
+    inset 0 2px 4px #0008,
+    0 1px #82926a44;
+}
+.meter-housing::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 4px;
+  border-radius: 2px;
+  background: linear-gradient(#e9ffd81c, transparent 48%, #00000014);
+  border-top: 1px solid #a6bf7133;
+}
+.hardware-chassis #pipelineProgress {
+  height: 16px;
+  border: 0;
+  border-radius: 2px;
+  background: #0c160c;
+  box-shadow: inset 0 1px 4px #000a;
+}
+.hardware-chassis #pipelineProgress::-webkit-progress-bar {
+  background: repeating-linear-gradient(
+    90deg,
+    #142010 0,
+    #142010 7px,
+    #0a1309 7px,
+    #0a1309 10px
+  );
+}
+.hardware-chassis #pipelineProgress::-webkit-progress-value {
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    #a9c985 0,
+    #a9c985 7px,
+    #22311a 7px,
+    #22311a 10px
+  );
+  box-shadow: 0 0 8px #adce7522;
+}
+.hardware-chassis #pipelineProgress::-moz-progress-bar {
+  background: repeating-linear-gradient(
+    90deg,
+    #a9c985 0,
+    #a9c985 7px,
+    #22311a 7px,
+    #22311a 10px
+  );
+}
+.quiet-ui .hardware-chassis .stage-strip {
+  margin: 23px 0 22px;
+  padding: 19px 4px 15px;
+  border-top: 1px solid #515c47;
+  border-bottom: 1px solid #172215;
+  border-radius: 6px;
+  background: linear-gradient(#29332799, #202a2099);
+  box-shadow:
+    0 1px #62705144,
+    inset 0 1px #18221455;
+}
+.quiet-ui .hardware-chassis .stage-strip .lamp {
+  position: relative;
+  width: 29px;
+  height: 29px;
+  margin-bottom: 3px;
+  border: 5px solid #1b251b;
+  border-top-color: #162014;
+  border-bottom-color: #5a6650;
+  background: radial-gradient(
+    circle at 35% 26%,
+    #53644a,
+    #293b24 48%,
+    #172812 85%
+  );
+  box-shadow:
+    0 0 0 1px #111c0d,
+    0 2px 1px #8b987055,
+    inset 0 1px 3px #071005;
+}
+.hardware-chassis .lamp::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 10px;
+  height: 5px;
+  border-radius: 50%;
+  background: linear-gradient(#efffdf88, #efffdf00);
+  transform: rotate(-30deg);
+}
+.quiet-ui .hardware-chassis .complete .lamp {
+  background: radial-gradient(
+    circle at 35% 26%,
+    #ecffc3,
+    #b0d97d 42%,
+    #5a8c3d 80%
+  );
+  box-shadow:
+    0 0 0 1px #15210f,
+    0 0 13px #bcdf7a44,
+    0 2px 1px #8b987055,
+    inset 0 0 4px #e4ffc5;
+}
+.quiet-ui .hardware-chassis .active .lamp {
+  background: radial-gradient(
+    circle at 35% 26%,
+    #ffeccd,
+    #d3b275 42%,
+    #8b652d 80%
+  );
+  box-shadow:
+    0 0 0 1px #211b0e,
+    0 0 10px #d5ba6933,
+    0 2px 1px #8b987055,
+    inset 0 0 3px #ffe8b4;
+}
+.quiet-ui .hardware-chassis .failed .lamp {
+  background: radial-gradient(
+    circle at 35% 26%,
+    #ffdec3,
+    #cd886d 42%,
+    #873f2a 80%
+  );
+  box-shadow:
+    0 0 0 1px #26170d,
+    0 0 10px #cb785733,
+    0 2px 1px #8b987055;
+}
+.quiet-ui .hardware-chassis .stage-strip strong {
+  color: #c0c9b2;
+  font-size: 11px;
+}
+.hardware-chassis .main-actions {
+  gap: 13px;
+  align-items: center;
+}
+.quiet-ui .hardware-chassis button {
+  position: relative;
+  border: 1px solid #1b2519;
+  border-top-color: #828c73;
+  border-bottom: 4px solid #1c2916;
+  border-radius: 7px;
+  background: linear-gradient(#626d59, #485441);
+  color: #ebedda;
+  box-shadow:
+    inset 0 1px #c0c8a34d,
+    inset 1px 0 #c0c8a31a,
+    0 2px 0 2px #172014,
+    0 4px 6px #0005;
+  text-shadow: 0 1px 1px #182612;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease;
+}
+.quiet-ui .hardware-chassis button:hover:not(:disabled) {
+  background: linear-gradient(#6d7861, #515e48);
+  border-top-color: #9aa684;
+}
+.quiet-ui .hardware-chassis #primaryAction {
+  min-height: 49px;
+  min-width: 176px;
+  padding: 12px 21px 10px;
+  background: linear-gradient(#d2ddba, #b2c49b);
+  border-top-color: #edf2d8;
+  border-bottom-color: #6f8255;
+  color: #24321a;
+  text-shadow: 0 1px #f8ffe066;
+  box-shadow:
+    inset 0 1px #faffec99,
+    inset 1px 0 #e9f2cf88,
+    0 2px 0 2px #172014,
+    0 5px 7px #0005;
+}
+.quiet-ui .hardware-chassis #primaryAction:hover:not(:disabled) {
+  background: linear-gradient(#e0e8c9, #becea7);
+}
+.quiet-ui .hardware-chassis #discoverBlender {
+  padding: 8px 13px 6px;
+  font-size: 11px;
+}
+.quiet-ui .hardware-chassis #aiReview,
+.quiet-ui .hardware-chassis #cancel {
+  min-height: 43px;
+  padding: 10px 14px 8px;
+  font-size: 11px;
+}
+.quiet-ui .hardware-chassis button:active:not(:disabled),
+.quiet-ui .hardware-chassis #primaryAction:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 3px #23321955,
+    0 0 0 2px #172014;
+}
+.quiet-ui .hardware-chassis button:focus-visible {
+  outline: 2px solid #e0efb2;
+  outline-offset: 5px;
+}
+.quiet-ui .hardware-chassis button:disabled {
+  opacity: 0.48;
+  text-shadow: none;
+  box-shadow:
+    inset 0 1px #c0c8a322,
+    0 1px 0 1px #172014;
+}
+.controller-bezel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  margin: -4px 5px 4px;
+  color: #b2bba3;
+  font:
+    700 9px ui-monospace,
+    monospace;
+  letter-spacing: 0.2em;
+  text-shadow: 0 1px #15200e;
+}
+.chassis-vents {
+  width: 78px;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    #172313 0,
+    #172313 2px,
+    transparent 2px,
+    transparent 6px
+  );
+  border-bottom: 1px solid #808b6666;
+}
+@media (max-width: 850px) {
+  .quiet-ui .device-console > .hardware-chassis {
+    padding: 21px 16px 0;
+  }
+  .quiet-ui .device-console > .log-panel {
+    padding: 20px 16px 0;
+  }
+  .device-console > .log-panel::before {
+    top: 0;
+    bottom: auto;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    height: 1px;
+    box-shadow: 0 1px #77836855;
+  }
+  .quiet-ui .device-console .crt-screen pre {
+    height: 230px;
+    flex: none;
+  }
+  .hardware-chassis .source-card,
+  .quiet-ui .hardware-chassis .instrument {
+    padding: 16px;
+  }
+}
+@media (max-width: 440px) {
+  .quiet-ui .device-console > .hardware-chassis {
+    padding: 21px 10px 0;
+  }
+  .hardware-chassis .source-card,
+  .quiet-ui .hardware-chassis .instrument {
+    padding: 13px;
+  }
+  .status-readout {
+    padding: 12px;
+  }
+  .hardware-chassis .main-actions {
+    gap: 12px;
+  }
+  .quiet-ui .hardware-chassis #primaryAction {
+    min-width: 150px;
+    padding-inline: 13px;
+  }
+  .quiet-ui .hardware-chassis .stage-strip {
+    gap: 4px;
+  }
+  .quiet-ui .hardware-chassis .stage-strip strong {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiet-ui .hardware-chassis button {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .chassis-screw,
+  .chassis-vents,
+  .lamp::after,
+  .meter-housing::after {
+    display: none;
+  }
+  .quiet-ui .hardware-chassis .stage-strip .lamp {
+    border: 3px solid CanvasText;
+  }
+  .quiet-ui .hardware-chassis .complete .lamp {
+    background: Highlight;
+  }
+}
+
+/* Dedicated AI status stays visible when the modal is closed. */
+.ai-indicator {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  margin-top: 22px;
+  padding: 13px 12px;
+  border: 1px solid #172214;
+  border-bottom-color: #66745066;
+  border-radius: 7px;
+  background: linear-gradient(150deg, #182517, #202d1f);
+  box-shadow:
+    inset 0 1px 5px #02090288,
+    0 1px #7e8d6044;
+}
+.ai-panel { border: 1px solid #73836a; background: linear-gradient(145deg, #3b4937, #222d21 72%); box-shadow: inset 0 2px 0 #9baa8055, inset 0 -5px 12px #10190dcc, 0 18px 50px #000b; animation: ai-panel-in 180ms cubic-bezier(.2,.8,.3,1); }
+.ai-screen { position: fixed; inset: 12vh auto auto 3vw; width: min(680px, 51vw); max-height: 76vh; overflow: auto; border-radius: 12px; transform-origin: top center; border-top: 9px solid #1b2619; }
+.ai-screen::after { content: ""; position:absolute; left:18px; right:18px; top:0; height:4px; background:#80916a; box-shadow:0 3px 0 #10180f, 0 0 8px #a8bd7a66; }
+.ai-screen::backdrop { background: transparent; }
+.ai-screen::before { content: "AI AUXILIARY DISPLAY  //  SIMDM"; display:block; padding:7px 10px; margin:-4px -4px 14px; color:#b9cf9c; background:#182217; border-bottom:1px solid #647653; letter-spacing:.14em; font:10px monospace; }
+.ai-screen-retracting { animation: ai-screen-up 220ms cubic-bezier(.6,0,1,.4) forwards; pointer-events:none; }
+@keyframes ai-screen-up { to { opacity:0; transform: translateY(-115%) scale(.97); } }
+.hardware-button { border:1px solid #778866; border-radius:7px; padding:9px 13px; color:#dce8c9; background:linear-gradient(#68785b,#3b4937); box-shadow:inset 0 1px #c7d6a555, 0 3px 0 #182117, 0 5px 8px #0008; cursor:pointer; }
+.hardware-button:active { transform:translateY(2px); box-shadow:inset 0 1px #c7d6a533, 0 1px 0 #182117; }
+.ai-panel #aiBody { margin-top: 16px; padding: 15px; border-radius: 9px; background: #0a140b; border: 1px solid #5c704d; box-shadow: inset 0 0 18px #000; }
+.ai-payload { margin-top: 12px; border-top: 1px solid #40523a; padding-top: 10px; }
+.ai-payload summary { color:#c4d69f; cursor:pointer; }
+.ai-payload pre { max-height: 32vh; overflow:auto; }
+.ai-panel .notice { margin-top: 10px; padding: 11px; border-left: 3px solid #b6d878; background: #1b2b19; }
+.ai-decision { display:flex; gap:12px; align-items:center; padding:12px; border-radius:8px; background:#172317; border:1px solid #607450; }
+.ai-decision-lamp { width:14px; height:14px; flex:0 0 auto; border-radius:50%; background:#b8dd79; box-shadow:0 0 12px #b8dd79aa, inset 0 1px 2px #f0ffd0; }
+.ai-decision small { display:block; margin-top:4px; color:#b6c6a7; }
+@keyframes ai-panel-in { from { opacity: 0; transform: translateY(12px) rotateX(-3deg); } to { opacity: 1; transform: none; } }
+.ai-indicator-copy {
+  min-width: 0;
+}
+.ai-indicator-copy strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #c3d2ad;
+}
+.ai-indicator-copy small {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  color: #a3b192;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ai-status-lamp {
+  width: 21px;
+  height: 21px;
+  border: 4px solid #131f12;
+  border-bottom-color: #57664a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #6d7e5b, #34482b 45%, #162711);
+  box-shadow:
+    0 1px 1px #85946855,
+    inset 0 1px 3px #091207;
+}
+.ai-indicator[data-state="ready"] .ai-status-lamp,
+.ai-indicator[data-state="applied"] .ai-status-lamp {
+  background: radial-gradient(
+    circle at 35% 25%,
+    #f0ffd4,
+    #bddf82 42%,
+    #5c923d 80%
+  );
+  box-shadow:
+    0 0 12px #bbdc7055,
+    0 1px #85946855,
+    inset 0 0 3px #e2ffc2;
+}
+.ai-indicator[data-state="ready"] strong,
+.ai-indicator[data-state="applied"] strong {
+  color: #d7ebae;
+}
+.ai-indicator[data-state="previewLoading"] .ai-status-lamp,
+.ai-indicator[data-state="awaitingConsent"] .ai-status-lamp,
+.ai-indicator[data-state="submitting"] .ai-status-lamp,
+.ai-indicator[data-state="analyzing"] .ai-status-lamp,
+.ai-indicator[data-state="applying"] .ai-status-lamp,
+.ai-indicator[data-state="unavailable"] .ai-status-lamp {
+  background: radial-gradient(
+    circle at 35% 25%,
+    #fff0cb,
+    #dfba71 42%,
+    #8b642b 80%
+  );
+  box-shadow:
+    0 0 10px #dbc16b44,
+    0 1px #85946855;
+}
+.ai-indicator[data-state="failed"] .ai-status-lamp {
+  background: radial-gradient(
+    circle at 35% 25%,
+    #ffe2ce,
+    #df9077 42%,
+    #8e4635 80%
+  );
+  box-shadow:
+    0 0 10px #d17e6344,
+    0 1px #85946855;
+}
+.ai-indicator[data-state="failed"] strong {
+  color: #f0b59e;
+}
+@media (max-width: 440px) {
+  .ai-indicator {
+    grid-template-columns: 21px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ai-indicator #aiReview {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.ai-indicator[data-state="restoring"] .ai-status-lamp {
+  background: radial-gradient(
+    circle at 35% 25%,
+    #fff0cb,
+    #dfba71 42%,
+    #8b642b 80%
+  );
+}

@@ -30,6 +30,7 @@ public sealed class ArtPipelineProfile
 
 public sealed class SourceWritebackProfile
 {
+    public bool Automatic { get; set; }
     public bool Enabled { get; set; }
 }
 
@@ -72,6 +73,7 @@ public sealed class RenderProfile
     public ExteriorFillProfile ExteriorFill { get; set; } = new();
     public SpecularProxyProfile SpecularProxy { get; set; } = new();
     public DecalBatchingProfile DecalBatching { get; set; } = new();
+    public SceneMeshBatchingProfile SceneMeshBatching { get; set; } = new();
     public PortableLightingProfile PortableLighting { get; set; } = new();
     public Float3 CameraPosition { get; set; } = new(-10, -10, 14);
     public Float3 CameraTarget { get; set; } = new(5, 1, 5);
@@ -95,13 +97,27 @@ public sealed class DecalBatchingProfile
     };
 }
 
+/// <summary>
+/// Room-placement-only static mesh batching. Blender identifies safe Meshes
+/// during audit; dynamic, soft, hinged, transparent and decal candidates are
+/// excluded before Unity combines matching material groups.
+/// </summary>
+public sealed class SceneMeshBatchingProfile
+{
+    public bool Enabled { get; set; } = true;
+    public int MinimumRendererCount { get; set; } = 2;
+    public bool CombineAlphaClipped { get; set; } = true;
+    public bool CombineTransparent { get; set; }
+}
+
 public sealed class PortableLightingProfile
 {
-    public bool Enabled { get; set; }
+    public bool Enabled { get; set; } = true;
     public string Mode { get; set; } = "PrivateLightmap";
     public bool IncludeDirectionalMap { get; set; } = true;
     public bool IncludeShadowMask { get; set; }
     public bool IncludeReflectionCubemap { get; set; } = true;
+    public bool CompressColorLightmap { get; set; }
     public string RotationPolicy { get; set; } = "RotateWithRoom";
     public string TransparentPolicy { get; set; } = "Realtime";
     public string DynamicObjectPolicy { get; set; } = "LightProbes";
@@ -180,6 +196,7 @@ public sealed class AssetProfile
     public string? SourceObject { get; set; }
     public string? SourceCollection { get; set; }
     public string ExportMode { get; set; } = "Hierarchy";
+    public string? ExportRole { get; set; }
     public string ModifierPolicy { get; set; } = "Keep";
     public string ColliderPolicy { get; set; } = "None";
     public bool IncludeInRoom { get; set; } = true;
@@ -264,91 +281,3 @@ public record Float3(float X = 0, float Y = 0, float Z = 0);
 public record Float4(float X = 0, float Y = 0, float Z = 0, float W = 1);
 public record Int3(int X = 0, int Y = 0, int Z = 0);
 
-public sealed class AuditRequest
-{
-    public string ProfileId { get; set; } = "";
-    public bool CaptureReferenceRender { get; set; }
-}
-
-public sealed class MeshCountContractSyncRequest
-{
-    public string SourceSha256 { get; set; } = "";
-    public string ProfileSha256 { get; set; } = "";
-    public List<string> AssetIds { get; set; } = new();
-    public List<string> RemoveEmptyAssetIds { get; set; } = new();
-}
-
-public sealed class MeshGroupStandardizationRequest
-{
-    public string SourceSha256 { get; set; } = "";
-    public string ProfileSha256 { get; set; } = "";
-    public List<string> GroupIds { get; set; } = new();
-}
-
-public sealed class DecisionManifest
-{
-    public int SchemaVersion { get; set; } = PipelineSchema.CurrentVersion;
-    public string SourceSha256 { get; set; } = "";
-    public string ProfileSha256 { get; set; } = "";
-    public List<string> ApprovedExactDuplicateGroups { get; set; } = new();
-    public List<string> ApprovedAssetDuplicateGroups { get; set; } = new();
-    public List<string> ApprovedLibraryDuplicateGroups { get; set; } = new();
-    public List<string> ApprovedJoinGroups { get; set; } = new();
-    public bool AcceptMaterialWarnings { get; set; }
-    public bool WriteBackSource { get; set; }
-}
-
-[JsonConverter(typeof(JsonStringEnumConverter))]
-public enum JobState
-{
-    Queued,
-    Auditing,
-    AwaitingApproval,
-    Approved,
-    ProcessingBlender,
-    WaitingForUnity,
-    ProcessingUnity,
-    Completed,
-    Failed,
-    Cancelled
-}
-
-public sealed class PipelineJob
-{
-    public string Id { get; init; } = Guid.NewGuid().ToString("N");
-    public string ProfileId { get; init; } = "";
-    public bool CaptureReferenceRender { get; init; }
-    public JobState State { get; set; } = JobState.Queued;
-    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
-    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
-    public string Stage { get; set; } = "排队";
-    public string? Error { get; set; }
-    public string? AuditPath { get; set; }
-    public string? DecisionPath { get; set; }
-    public string? HandoffPath { get; set; }
-    public string? UnityResultPath { get; set; }
-    public bool WriteBackSource { get; set; }
-    public string? SourceBackupPath { get; set; }
-    public string? SourceWritebackReportPath { get; set; }
-    public string? SourceSha256AfterWriteback { get; set; }
-    public string SourceSha256 { get; set; } = "";
-    public string ProfileSha256 { get; set; } = "";
-    public List<string> Logs { get; } = new();
-
-    [JsonIgnore]
-    public CancellationTokenSource Cancellation { get; } = new();
-}
-
-public record SourceWritebackPaths(string BackupRelativePath, string ReportRelativePath);
-public record MeshStandardizationPaths(
-    string BackupRelativePath, string ReportRelativePath, string ObjectListRelativePath);
-
-public sealed class UnityJobRequest
-{
-    public string JobId { get; set; } = "";
-    public string ProjectRoot { get; set; } = "";
-    public string ProfilePath { get; set; } = "";
-    public string HandoffPath { get; set; } = "";
-    public string ResultPath { get; set; } = "";
-    public string StatusPath { get; set; } = "";
-}
