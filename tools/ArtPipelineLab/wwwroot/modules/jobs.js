@@ -4,11 +4,34 @@ window.ArtPipelineModules.jobs = function (app) {
   let events = null,
     lastNotifiedJob = null;
   async function restoreJob() {
-    const requested = new URLSearchParams(location.search).get("job");
+    const url = new URL(location.href);
+    const restarted = url.searchParams.get("restarted") === "1";
+    const restartPending = sessionStorage.getItem("artpipeline.restart.pending") === "1";
+    if (restartPending) sessionStorage.removeItem("artpipeline.restart.pending");
+    if (restarted || restartPending) {
+      url.searchParams.delete("restarted");
+      history.replaceState(null, "", url);
+      $("#reviewStatus").className = "notice";
+      $("#reviewStatus").textContent =
+        "工作台已重启：任务进度和 AI 请求均已清空。请选择文件后重新检查。";
+      $("#reviewStatus").classList.remove("hidden");
+      $("#logs").textContent = [
+        "工作台重启完成",
+        "任务进度已清空",
+        "AI 请求已清空",
+        "El Psy Kongroo",
+      ].join("\n");
+    }
+    const requested = (restartPending || restarted)
+      ? null
+      : new URLSearchParams(location.search).get("job");
     try {
+      // A plain page refresh starts from a clean dashboard. Resume is explicit
+      // only when the URL carries a job id, so stale approval/AI states cannot
+      // unexpectedly reappear after reopening the workbench.
       const job = requested
         ? await json(`/api/jobs/${encodeURIComponent(requested)}`)
-        : (await json("/api/jobs")).find((j) => !terminal.has(j.state));
+        : null;
       if (!job) return;
       state.current = job;
       state.audit = null;
@@ -19,6 +42,15 @@ window.ArtPipelineModules.jobs = function (app) {
       if (job.auditPath) await app.review.loadAudit(job.id);
       if (job.state === "Completed") await app.results.renderResults();
     } catch (e) {
+      // A workbench restart intentionally drops in-memory jobs.  A browser
+      // tab may still carry its old opaque job id, which must not turn the
+      // clean restart into a persistent error screen.
+      if (/任务不存在|not found|404/i.test(e.message || "")) {
+        clearForSettings();
+        $("#logs").textContent =
+          "工作台已重启，之前的处理进度已清空。请选择文件后重新检查。";
+        return;
+      }
       $("#reviewStatus").className = "notice blocked";
       $("#reviewStatus").textContent =
         `无法恢复任务：${e.message}。请刷新重试；不会自动创建或批准任务。`;
@@ -29,12 +61,16 @@ window.ArtPipelineModules.jobs = function (app) {
     state.auditLoadError = "";
     const id = state.current.id,
       url = new URL(location.href);
-    if (url.searchParams.get("job") !== id) url.searchParams.delete("aiReview");
+      // Keep the opaque AI review id while moving to the replacement audit
+      // created by Apply. resetAiForJob only restores it when the review API
+      // confirms that it belongs to this job, so stale ids remain harmless.
     url.searchParams.set("job", id);
     history.replaceState(null, "", url);
     const stream = new EventSource(`/api/jobs/${id}/events`);
     events = stream;
     stream.addEventListener("job", async (e) => {
+      if (events !== stream) return;
+      await app.dashboard.maybeAutoContinue();
       if (events !== stream) return;
       const next = JSON.parse(e.data);
       if (next.auditPath !== state.current?.auditPath) state.audit = null;
@@ -74,7 +110,8 @@ window.ArtPipelineModules.jobs = function (app) {
       state.auditLoadingJob === state.current.id ||
       !!state.auditLoadError ||
       (state.audit?.fatalIssues?.length || 0) > 0 ||
-      app.ownership?.pending();
+      app.ownership?.pending() ||
+      !app.dashboard.reviewGate().canProceed;
     $("#run").disabled = state.current.state !== "Approved";
     if (state.current.state !== "AwaitingApproval")
       $("#writeSource").checked = !!state.current.writeBackSource;
@@ -188,6 +225,7 @@ window.ArtPipelineModules.jobs = function (app) {
           }),
         });
         state.audit = null;
+        app.dashboard.armAutomatic(state.current.id);
         bindEvents();
         renderJob();
       } catch (e) {
@@ -212,9 +250,13 @@ window.ArtPipelineModules.jobs = function (app) {
       )
         return;
       try {
-        state.current = await json(`/api/jobs/${state.current.id}/run`, {
+        const id = state.current?.id;
+        if (state.current?.state !== "Approved" || state.settingsDirty || app.ai?.isBusy?.()) return;
+        const updated = await json(`/api/jobs/${id}/run`, {
           method: "POST",
         });
+        if (state.current?.id !== id) return;
+        state.current = updated;
         bindEvents();
         renderJob();
       } catch (e) {

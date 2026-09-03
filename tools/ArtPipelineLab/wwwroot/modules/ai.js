@@ -24,6 +24,10 @@ window.ArtPipelineModules.ai = function (app) {
     !state.auditLoadError;
   const currentRequest = (id, version) =>
     state.current?.id === id && generation === version;
+  const canContinue = () => !!review && review.jobId === state.current?.id &&
+    !(review.manualSteps || []).length &&
+    (phase === "applied" || (phase === "ready" &&
+      !(review.fixes || []).length && !(review.profileFixes || []).length));
 
   function closePanel() {
     const panel = $("#aiPanel");
@@ -32,10 +36,24 @@ window.ArtPipelineModules.ai = function (app) {
     if (nativeDialog) setTimeout(() => { panel.close(); panel.classList.remove("ai-screen-retracting"); }, 220);
     else { panel.close(); panel.classList.remove("ai-screen-retracting"); }
   }
+  function syncPanelGeometry() {
+    const panel = $("#aiPanel");
+    const target = document.querySelector(".panel-bay");
+    if (!panel || !target) return;
+    const rect = target.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    panel.style.left = `${Math.round(rect.left)}px`;
+    panel.style.top = `${Math.round(rect.top)}px`;
+    panel.style.width = `${Math.round(rect.width)}px`;
+    panel.style.height = `${Math.round(rect.height)}px`;
+    panel.style.right = "auto";
+  }
   function openPanel() {
     const panel = $("#aiPanel");
+    syncPanelGeometry();
     panel.classList.remove("hidden", "ai-screen-retracting");
     if (!panel.open) panel.showModal();
+    syncPanelGeometry();
   }
   function resetAiForJob() {
     if (jobId === state.current?.id) return;
@@ -61,6 +79,10 @@ window.ArtPipelineModules.ai = function (app) {
       }, 0);
     }
   }
+  window.addEventListener("resize", () => {
+    const panel = $("#aiPanel");
+    if (panel?.open) syncPanelGeometry();
+  });
   function renderAiButton() {
     resetAiForJob();
     // Reading the current AI state stays possible while analysis is running.
@@ -100,7 +122,11 @@ window.ArtPipelineModules.ai = function (app) {
       applying: ["正在应用修复", "只应用你已确认的修改"],
       applied: ["✓ AI 修复已应用", "已创建新的检查任务 · 源文件未修改"],
     };
-    const [label, detail] = states[phase] || states.idle;
+    let [label, detail] = states[phase] || states.idle;
+    if (phase === "idle" && app.dashboard?.reviewGate().required) {
+      label = "等待 AI 处理";
+      detail = "发现待处理项，请点击右侧按钮；主按钮暂不可用";
+    }
     const indicator = $("#aiIndicator");
     indicator.setAttribute("data-state", phase);
     indicator.setAttribute("aria-busy", String(busy()));
@@ -113,10 +139,20 @@ window.ArtPipelineModules.ai = function (app) {
     $("#aiActivity").textContent = "AI · " + message;
     $("#aiActivity").classList.remove("hidden");
     renderAiButton();
+    app.dashboard?.syncAiBusy?.();
   }
   function showAiError(error, retryAction, unavailable = false) {
     clearTimeout(timer);
-    retry = retryAction;
+    const staleContext = /源文件或 Profile 已改变|源资产、Profile 或参考规则已变化/.test(error.message);
+    retry = staleContext
+      ? async () => {
+          // The old review is permanently tied to its audit fingerprints.
+          // Re-querying it can never succeed after an artist edit; start a
+          // fresh audit so the next AI request receives a new context hash.
+          closePanel();
+          if (typeof $("#audit").onclick === "function") await $("#audit").onclick();
+        }
+      : retryAction;
     $("#aiBody").textContent = error.message;
     $("#aiSend").classList.add("hidden");
     $("#aiApply").classList.add("hidden");
@@ -213,6 +249,26 @@ window.ArtPipelineModules.ai = function (app) {
       review = value;
       renderAiReview();
     } catch (error) {
+      // AI reviews live only for the lifetime of the workbench process.  If
+      // the power button reset that process, discard just the stale review id
+      // and leave the user at a clean, re-runnable AI state.
+      if (
+        currentRequest(id, version) &&
+        /AI 请求不存在|not found|404/i.test(error.message || "")
+      ) {
+        generation++;
+        clearTimeout(timer);
+        review = context = retry = null;
+        phase = "idle";
+        const url = new URL(location.href);
+        url.searchParams.delete("aiReview");
+        history.replaceState(null, "", url);
+        closePanel();
+        $("#aiPanel").classList.add("hidden");
+        $("#aiActivity").classList.add("hidden");
+        renderAiButton();
+        return;
+      }
       if (currentRequest(id, version)) showAiError(error, poll, true);
     }
   }
@@ -247,23 +303,24 @@ window.ArtPipelineModules.ai = function (app) {
       return;
     }
     const fixes = review.fixes || [],
-      steps = review.manualSteps || [];
+      profileFixes = review.profileFixes || [],
+     steps = review.manualSteps || [];
     status(
       review.state === "Applied" ? "applied" : "ready",
       review.state === "Applied"
         ? "修复已应用，已创建新的检查任务；源文件未修改。"
-        : fixes.length
-          ? `分析完成：${fixes.length} 项修复等待你确认，尚未修改文件。`
+        : fixes.length + profileFixes.length
+          ? `分析完成：${fixes.length + profileFixes.length} 项修复等待你确认，尚未修改文件。`
           : state.audit?.reusableMetadataCleanupCandidates?.length
             ? `分析完成：没有需要 AI 决策的修复；${state.audit.reusableMetadataCleanupCandidates.length} 项结构清理将在确认转换时自动完成。`
             : "分析完成：没有可直接应用的修复，未修改任何文件。",
     );
     $("#aiBody").innerHTML =
-      `<div class="ai-decision"><span class="ai-decision-lamp" aria-hidden="true"></span><div><strong>${review.state === "Applied" ? "已确认并应用" : fixes.length ? "等待你的确认" : "本次无需应用 AI 修改"}</strong><small>${review.state === "Applied" ? "已创建新的检查任务，源文件未修改。" : fixes.length ? "请检查下面的建议，再选择确认应用或保持不变。" : "确定性结构清理仍会在确认转换时自动执行。"}</small></div></div><p>${escapeHtml(review.summary)}</p>${fixes.map((f) => `<div class="notice"><strong>${escapeHtml(f.className)}</strong> ← ${escapeHtml(f.sourceProfileId)}<pre>${escapeHtml(JSON.stringify(f.settings, null, 2))}</pre></div>`).join("")}${steps.length ? `<strong>仍需处理：</strong><ul>${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>` : ""}`;
-    $("#aiApply").textContent = fixes.length ? "确认应用建议并重新审计" : "保持不变，返回转换";
+      `<div class="ai-decision"><span class="ai-decision-lamp" aria-hidden="true"></span><div><strong>${review.state === "Applied" ? "已确认并应用" : fixes.length + profileFixes.length ? "等待你的确认" : "本次无需应用 AI 修改"}</strong><small>${review.state === "Applied" ? "已创建新的检查任务，源文件未修改。" : fixes.length + profileFixes.length ? "请检查下面的建议，再选择确认应用或保持不变。" : "确定性结构清理仍会在确认转换时自动执行。"}</small></div></div><p>${escapeHtml(review.summary)}</p>${profileFixes.map((f) => `<div class="notice"><strong>补入 Profile：${escapeHtml(f.asset.displayName || f.asset.assetId)}</strong><pre>${escapeHtml(JSON.stringify(f.asset, null, 2))}</pre></div>`).join("")}${fixes.map((f) => `<div class="notice"><strong>${escapeHtml(f.className)}</strong> ← ${escapeHtml(f.sourceProfileId)}<pre>${escapeHtml(JSON.stringify(f.settings, null, 2))}</pre></div>`).join("")}${steps.length ? `<strong>仍需处理：</strong><ul>${steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>` : ""}`;
+    $("#aiApply").textContent = fixes.length + profileFixes.length ? "确认应用建议并重新审计" : "保持不变，返回转换";
     $("#aiApply").classList.toggle(
       "hidden",
-      !fixes.length || review.state !== "Ready",
+      !(fixes.length + profileFixes.length) || review.state !== "Ready",
     );
   }
   async function send() {
@@ -333,5 +390,6 @@ window.ArtPipelineModules.ai = function (app) {
     $("#aiApply").onclick = apply;
     $("#aiRetry").onclick = () => retry?.();
   }
-  return { mount, resetAiForJob, renderAiButton };
+  return { mount, resetAiForJob, renderAiButton, isBusy: busy,
+    phase: () => jobId === state.current?.id ? phase : "idle", canContinue };
 };

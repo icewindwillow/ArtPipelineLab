@@ -23,6 +23,8 @@ window.ArtPipelineModules.drawer = function (app) {
   function selectPage(name, focus = false) {
     if (!allPages.includes(name)) return;
     selected = name;
+    // Page navigation must stay inside the open technical-details drawer.
+    // Closing it here made every tab click appear to jump back to the main panel.
     refreshPages();
     if (focus) $("#settingsTab" + name).focus({ preventScroll: true });
   }

@@ -15,6 +15,7 @@ public sealed class PipelinePaths
     public string JobsRoot => Path.Combine(RuntimeRoot, "Jobs");
     public string QueueRoot => Path.Combine(RuntimeRoot, "Queue");
     public string HeartbeatPath => Path.Combine(RuntimeRoot, "heartbeat.json");
+    public string ProblemLogPath => Path.Combine(RuntimeRoot, "workbench-problems.jsonl");
     public string BlenderScript => Path.Combine(RepositoryRoot, "Blender", "Pipeline", "art_pipeline.py");
     public string MeshStandardizationScript => Path.Combine(
         RepositoryRoot, "Blender", "Pipeline", "standardize_shared_mesh_group.py");
@@ -70,6 +71,9 @@ public sealed class PipelinePaths
         if (profile.SchemaVersion != PipelineSchema.CurrentVersion)
             throw new InvalidOperationException($"不支持的 Profile schemaVersion：{profile.SchemaVersion}");
         if (string.IsNullOrWhiteSpace(profile.PackId)) throw new InvalidOperationException("Profile 缺少 packId。");
+        if (!string.IsNullOrWhiteSpace(profile.EnvironmentType) &&
+            !new[] { "Hospital", "Generic" }.Contains(profile.EnvironmentType, StringComparer.Ordinal))
+            throw new InvalidOperationException("environmentType 仅支持 Hospital 或 Generic。");
         ResolveRepositoryPath(profile.SourceBlend, true);
         ResolveRepositoryPath(profile.ProcessedBlend);
         ResolveRepositoryPath(profile.AssetLibraryBlend);
@@ -80,6 +84,17 @@ public sealed class PipelinePaths
                      profile.Unity.EdgarPrefab, profile.Render.OutputPng
                  }.Where(x => !string.IsNullOrWhiteSpace(x)))
             ResolveRepositoryPath(output);
+        if (profile.BoundaryFacade.Enabled)
+        {
+            ResolveRepositoryPath(profile.BoundaryFacade.DefaultCellPrefab, true);
+            foreach (BoundaryFacadeOverrideProfile item in profile.BoundaryFacade.Overrides)
+            {
+                if (!new[] { "North", "East", "South", "West" }
+                    .Contains(item.Direction, StringComparer.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("boundaryFacade override 的方向无效：" + item.Direction);
+                ResolveRepositoryPath(item.Prefab, true);
+            }
+        }
         if (profile.Assets.GroupBy(x => x.AssetId, StringComparer.Ordinal).Any(x => x.Count() > 1))
             throw new InvalidOperationException("Profile 中 assetId 必须唯一。");
         PortableLightingProfile portable = profile.Render.PortableLighting;
@@ -235,4 +250,3 @@ public sealed class PipelinePaths
         throw new DirectoryNotFoundException("找不到 SimDM 仓库根目录。");
     }
 }
-

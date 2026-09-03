@@ -122,6 +122,28 @@ def is_reusable_asset_root(obj):
     return bool(obj.get("SIMDM_ReusableAsset") or obj.get("SIMDM_可复用资产") or obj.get("SIMDM_资产基名"))
 
 
+def clear_empty_reusable_root_markers(object_names):
+    """Remove stale reusable markers from roots that contain no Mesh.
+
+    These roots are deterministic cleanup candidates: keeping the marker makes
+    discovery report them on every audit, but inventing geometry would change
+    the asset. The approved writeback path removes only the metadata.
+    """
+    cleared = []
+    for name in object_names or []:
+        obj = bpy.data.objects.get(name)
+        if obj is None or any(member.type == "MESH" for member in [obj] + descendants(obj)):
+            continue
+        removed = False
+        for key in ("SIMDM_ReusableAsset", "SIMDM_可复用资产", "SIMDM_资产基名"):
+            if key in obj:
+                del obj[key]
+                removed = True
+        if removed:
+            cleared.append(name)
+    return cleared
+
+
 def is_template_decal_root(obj):
     """A reusable Blender master that must never become a room placement."""
     if obj is None:
@@ -1228,6 +1250,10 @@ def build_audit(profile, thumbnail_dir, capture_reference=True):
     structural_warnings = []
     assets = effective_assets(profile)
     discovered_assets, invalid_discovered_assets = discover_assets(profile)
+    reusable_metadata_cleanup_candidates = [
+        item["object"] for item in invalid_discovered_assets
+        if item.get("reason") == "可复用根不含 Mesh"
+    ]
     for item in invalid_discovered_assets:
         issue = f"对象 {item['object']}：{item['reason']}"
         if item.get("reason") == "可复用根不含 Mesh":
@@ -1440,6 +1466,7 @@ def build_audit(profile, thumbnail_dir, capture_reference=True):
         "structuralWarnings": structural_warnings,
         "discoveredAssets": discovered_assets,
         "invalidDiscoveredAssets": invalid_discovered_assets,
+        "reusableMetadataCleanupCandidates": reusable_metadata_cleanup_candidates,
         "unclaimedExportObjects": unclaimed_export_objects,
         "lowConfidenceGroups": low_groups,
         "joinGroups": join_groups,
@@ -1554,11 +1581,13 @@ def apply_exact_material_deduplication(audit):
         expected = group["hash"]
         members = set(group["members"])
         for obj in bpy.data.objects:
-            for slot in obj.material_slots:
+            if obj.type != "MESH" or obj.data is None or obj.data.library is not None:
+                continue
+            for index, slot in enumerate(obj.material_slots):
                 material = slot.material
                 if (material and material != canonical and material.name in members and
                         material_record(material)["contentFingerprint"] == expected):
-                    slot.material = canonical
+                    obj.data.materials[index] = canonical
                     changed += 1
         for name in group["members"]:
             material = bpy.data.materials.get(name)
@@ -1594,13 +1623,15 @@ def apply_library_material_links(audit):
                 f"Asset Library material {requested_name} changed since audit")
         local_candidates = []
         for obj in bpy.data.objects:
-            for slot in obj.material_slots:
+            if obj.type != "MESH" or obj.data is None or obj.data.library is not None:
+                continue
+            for index, slot in enumerate(obj.material_slots):
                 material = slot.material
                 if material is None or material == canonical:
                     continue
                 if material_record(material)["contentFingerprint"] == expected:
                     local_candidates.append(material)
-                    slot.material = canonical
+                    obj.data.materials[index] = canonical
                     changed += 1
         for material in set(local_candidates):
             if material.users == 0 and material.library is None:
@@ -2234,6 +2265,13 @@ def static_transparent_mix_opacity(nodes):
 def extract_materials(material_names, profile):
     overrides = {item["sourceMaterial"]: item for item in profile.get("materialOverrides", [])}
     material_classes = profile.get("materialClasses", {})
+    double_sided_materials = {
+        slot.material.name
+        for obj in bpy.data.objects
+        if obj.get("SIMDM_DoubleSidedModel") and obj.type == "MESH"
+        for slot in obj.material_slots
+        if slot.material is not None
+    }
     classification_records, classification_blockers = resolve_material_classifications(profile, material_names)
     if classification_blockers:
         raise RuntimeError("Material classification blockers: " + "; ".join(classification_blockers))
@@ -2268,8 +2306,14 @@ def extract_materials(material_names, profile):
         image_node = next((node for node in nodes if node.type == "TEX_IMAGE" and node.image), None)
         texture_unity = None
         explicit_texture = override.get("baseTexture")
-        source_texture = repo_path(explicit_texture, True) if explicit_texture else None
-        if source_texture is None and image_node:
+        # A material contract may intentionally remove a legacy image texture
+        # (for example the waiting-hall wall/floor maps) so the module uses the
+        # same clean, uniform response as the emergency clinic.  This is
+        # different from an omitted baseTexture, which still means "inherit the
+        # authored Blender image".
+        clear_base_texture = bool(override.get("clearBaseTexture", False))
+        source_texture = repo_path(explicit_texture, True) if explicit_texture and not clear_base_texture else None
+        if source_texture is None and image_node and not clear_base_texture:
             candidate = Path(bpy.path.abspath(
                 image_node.image.filepath, library=image_node.image.library))
             # A few legacy Blender image datablocks resolve to a directory
@@ -2321,6 +2365,7 @@ def extract_materials(material_names, profile):
             # every closed opaque environment mesh double-sided in Unity.
             "doubleSided": override.get(
                 "doubleSided",
+                source_name in double_sided_materials or
                 bool(transparent and not getattr(material, "use_backface_culling", False))),
             "alphaCutoff": override.get("alphaCutoff", 0.0),
             "emissionColor": list(emission)[:4],
@@ -2397,7 +2442,7 @@ def execute_pipeline(profile, decision, audit, handoff_path):
     processed = repo_path(profile["processedBlend"])
     processed.parent.mkdir(parents=True, exist_ok=True)
     working = processed.with_name(processed.stem + ".working.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=str(working))
+    bpy.ops.wm.save_as_mainfile(filepath=str(working), copy=True)
 
     # Asset duplicate hashes describe the untouched audited scene. Persist
     # aliases before library linking, material canonicalization, curve
@@ -2412,18 +2457,29 @@ def execute_pipeline(profile, decision, audit, handoff_path):
     library_linked = apply_library_mesh_links(profile, audit, decision)
     joined = apply_join_groups(profile, decision)
     generated_uv_meshes, generated_uv_skipped = apply_generated_texture_uvs()
+    cleared_reusable_markers = clear_empty_reusable_root_markers(
+        audit.get("reusableMetadataCleanupCandidates", []))
     marked = ensure_asset_metadata(profile)
     bpy.context.scene["SIMDM_ArtPipelinePackId"] = profile["packId"]
     bpy.context.scene["SIMDM_ArtPipelineSchemaVersion"] = SCHEMA_VERSION
     bpy.context.scene["SIMDM_ArtPipelineSourceSha256"] = audit["sourceSha256"]
-    bpy.ops.wm.save_as_mainfile(filepath=str(working))
+    bpy.ops.wm.save_as_mainfile(filepath=str(working), copy=True)
     backup_and_replace(working, processed)
 
     library = repo_path(profile["assetLibraryBlend"])
     write_catalog_file(library.parent)
-    library_working = library.with_name(library.stem + ".working.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=str(library_working), copy=True)
-    backup_and_replace(library_working, library)
+    has_external_links = any(
+        (obj.type == "MESH" and obj.data is not None and obj.data.library is not None) or
+        any(slot.material is not None and slot.material.library is not None
+            for slot in obj.material_slots)
+        for obj in bpy.data.objects
+    )
+    if has_external_links and library.is_file():
+        print(f"[ArtPipeline] Preserved linked Asset Library {library}")
+    else:
+        library_working = library.with_name(library.stem + ".working.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=str(library_working), copy=True)
+        backup_and_replace(library_working, library)
     # Index only the completed, repository-owned library copy. Source files are
     # never indexed as link targets and are never modified.
     update_asset_library_index(profile)
@@ -2529,6 +2585,7 @@ def execute_pipeline(profile, decision, audit, handoff_path):
         "generatedUvMeshes": generated_uv_meshes,
         "generatedUvSkippedMixedMeshes": generated_uv_skipped,
         "markedAssets": marked,
+        "clearedReusableMetadata": cleared_reusable_markers,
         "migratedMaterialClasses": migrated_material_classes,
         "assets": exported,
         "materials": materials,
@@ -2592,6 +2649,8 @@ def write_source_pipeline(profile, decision, audit, backup_path, report_path):
     rasterized_groups = apply_rasterize_groups(profile, REPOSITORY_ROOT)
     library_linked = apply_library_mesh_links(profile, audit, decision)
     joined = apply_join_groups(profile, decision)
+    cleared_reusable_markers = clear_empty_reusable_root_markers(
+        audit.get("reusableMetadataCleanupCandidates", []))
     marked = ensure_asset_metadata(profile)
     bpy.context.scene["SIMDM_ArtPipelinePackId"] = profile["packId"]
     bpy.context.scene["SIMDM_ArtPipelineSchemaVersion"] = SCHEMA_VERSION
@@ -2620,6 +2679,7 @@ def write_source_pipeline(profile, decision, audit, backup_path, report_path):
         "canonicalAssetAliases": canonical_asset_aliases,
         "joinedGroups": joined,
         "markedAssets": marked,
+        "clearedReusableMetadata": cleared_reusable_markers,
         "migratedMaterialClasses": migrated_material_classes,
     }
     write_json_atomic(report_path, result)

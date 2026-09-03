@@ -21,6 +21,7 @@ window.ArtPipelineModules.review = function (app) {
       if (state.auditLoadingJob === id) state.auditLoadingJob = null;
       if (state.current?.id === id) app.jobs.renderJob();
     }
+    if (state.current?.id === id) await app.dashboard.maybeAutoContinue();
   }
   function renderReviewStatus() {
     const panel = $("#reviewStatus"),
@@ -60,10 +61,10 @@ window.ArtPipelineModules.review = function (app) {
       );
       panel.innerHTML = `<strong>审计完成，但有 ${fatal.length} 个导出阻断项</strong><p>当前任务没有继续运行；“确认清单”和“执行完整流水线”已禁用。${missingIds ? "请为下列可复用根补齐稳定的 ASCII SIMDM_AssetId / 技术名称，保存 Blender 后重新审计。" : "请按下方清单修复源资产或 Profile；结构合同差异可使用清单中的同步操作重新审计。"}</p><a href="#blocking">查看 ${fatal.length} 个阻断项及处理说明 ↓</a>`;
     } else {
-      $("#state").textContent = "等待确认清单";
-      $("#stage").textContent =
-        "请在页面检查清单后点击“确认清单”，不会另弹窗口";
-      panel.innerHTML = `<strong>审计完成，请在本页确认清单</strong><p>${warnings.length ? `先检查并勾选接受 ${warnings.length} 个材质警告，然后` : "检查下方处理项后"}点击“确认清单”，再点击“执行完整流水线”。不会自动运行，也不会另弹人工需求窗口。</p>`;
+      const gate = app.dashboard.reviewGate();
+      panel.innerHTML = gate.required
+        ? "<strong>检查发现待处理项</strong><p>请先点击“AI 处理”，完成处理后回到主面板确认并开始转换。</p>"
+        : "<strong>检查通过</strong><p>本次新建的处理任务会自动开始转换，无需再次确认；恢复的历史任务需点击“继续处理”。</p>";
     }
   }
   function renderAudit() {
@@ -106,11 +107,16 @@ window.ArtPipelineModules.review = function (app) {
     const standardizeInfo = canStandardize
       ? `<div class="notice standardize-actions"><strong>AI 辅助标准化</strong><p>可同时选择多组候选。工具会逐组独立验证几何、拓扑、UV、颜色属性和修改器；材质不同时保留对象级材质。所有组选中项都通过后才会统一备份、原子写回源 Blender，然后自动重审。</p><button id="standardizeMeshGroups" type="button" disabled>验证并标准化选中 Mesh</button></div>`
       : "";
+    const coverage = state.audit.profileCoverage || {};
+    const coverageInfo = coverage.requiresAiReview
+      ? `<div class="notice blocked"><strong>Profile 覆盖存在待校验内容</strong><p>程序扫描发现 ${coverage.uncoveredMeshCount || 0} 个 Mesh 尚未归属 Profile（${(coverage.uncoveredCollections || []).length} 个集合）。请点击上方“AI 处理”进行校验；AI 只会提出可应用的 Profile 补丁，未完成校验前不要继续导出。</p><details><summary>查看未覆盖集合</summary>${(coverage.uncoveredCollections || []).map((item) => `<div><code>${escapeHtml(item.sourceCollection)}</code> · ${escapeHtml(item.category)} · ${item.uncoveredMeshCount} Mesh</div>`).join("")}</details></div>`
+      : `<div class="notice"><strong>Profile 覆盖完整</strong><p>程序扫描确认当前场景中的 Mesh 已归属 Profile 资产或已明确排除。</p></div>`;
     const automaticIds = state.audit.automaticAssetIds || [];
     const namingInfo = automaticIds.length
       ? `<div class="notice"><strong>${automaticIds.length} 个资产将自动补齐技术 ID，无需人工取名</strong><p>已有 ID 保持不变，重名自动区分；转换时写入派生资产；启用自动写回时也同步到源文件。</p><details><summary>查看自动命名映射</summary>${automaticIds.map((item) => `${escapeHtml(item.object)} → <code>${escapeHtml(item.assetId)}</code>`).join("<br>")}</details></div>`
       : "";
     $("#groups").innerHTML =
+      coverageInfo +
       namingInfo +
       autoInfo +
       standardizeInfo +
@@ -174,7 +180,7 @@ window.ArtPipelineModules.review = function (app) {
       $("#blocking").innerHTML =
         deletionHtml +
         driftHtml +
-        `${otherFatal.length ? `<strong>${otherFatal.length} 个不可覆盖的导出阻断项：</strong><br>${otherFatal.map(escapeHtml).join("<br>")}<br>` : ""}${reusableCleanup.length ? `<div class="notice"><strong>已安排 ${reusableCleanup.length} 项自动清理：</strong><br>这些对象没有 Mesh，只会在确认转换时移除残留的可复用标记；不会删除对象、材质或贴图。复核时若结构变化，将保留标记并生成冲突报告。</div>` : ""}${structuralWarnings.length ? `<details><summary>${structuralWarnings.length} 个非阻断结构警告（不影响确认）</summary>${structuralWarnings.map(escapeHtml).join("<br>")}</details>` : ""}${warnings.length ? `<strong>${warnings.length} 个材质警告：</strong><br>${warnings.map(escapeHtml).join("<br>")}<label><input id="acceptWarnings" type="checkbox"> 我已检查并接受这些材质转换警告</label>` : ""}`;
+        `${otherFatal.length ? `<strong>${otherFatal.length} 个不可覆盖的导出阻断项：</strong><br>${otherFatal.map(escapeHtml).join("<br>")}<br>` : ""}${reusableCleanup.length ? `<div class="notice"><strong>已安排 ${reusableCleanup.length} 项自动清理：</strong><br>这些对象没有 Mesh，只会在确认转换时移除残留的可复用标记；不会删除对象、材质或贴图。复核时若结构变化，将保留标记并生成冲突报告。</div>` : ""}${structuralWarnings.length ? `<details><summary>${structuralWarnings.length} 个非阻断结构警告（不影响确认）</summary>${structuralWarnings.map(escapeHtml).join("<br>")}</details>` : ""}${warnings.length ? `<strong>${warnings.length} 个材质警告：</strong><br>${warnings.map(escapeHtml).join("<br>")}<p>请通过主面板的“AI 处理”检查这些问题；完成后再确认转换。</p>` : ""}`;
       const syncButton = $("#syncMeshCounts");
       if (syncButton) {
         const refresh = () =>
@@ -306,6 +312,8 @@ window.ArtPipelineModules.review = function (app) {
   }
   function mount() {
     $("#approve").onclick = async () => {
+      if (state.current?.state !== "AwaitingApproval" || !app.dashboard.reviewGate().canProceed ||
+          state.settingsDirty || app.settings?.isBusy() || app.ai?.isBusy?.()) return;
       const exact = [
         ...document.querySelectorAll("input[data-kind=exact]:checked"),
       ].map((x) => x.value);
@@ -319,7 +327,8 @@ window.ArtPipelineModules.review = function (app) {
         ...document.querySelectorAll("input[data-kind=join]:checked"),
       ].map((x) => x.value);
       try {
-        state.current = await json(`/api/jobs/${state.current.id}/approve`, {
+        const id = state.current.id;
+        const updated = await json(`/api/jobs/${id}/approve`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -331,10 +340,15 @@ window.ArtPipelineModules.review = function (app) {
             approvedLibraryDuplicateGroups: library,
             approvedJoinGroups: joins,
             exportOwnershipChoices: state.exportOwnershipChoices || {},
-            acceptMaterialWarnings: $("#acceptWarnings")?.checked || false,
+            // Only the user's post-AI confirmation may accept material warnings;
+            // a legacy checkbox cannot bypass the AI gate.
+            acceptMaterialWarnings:
+              app.ai?.canContinue?.() || false,
             writeBackSource: $("#writeSource").checked,
           }),
         });
+        if (state.current?.id !== id) return;
+        state.current = updated;
         app.jobs.renderJob();
       } catch (e) {
         app.dashboard.showError(e);

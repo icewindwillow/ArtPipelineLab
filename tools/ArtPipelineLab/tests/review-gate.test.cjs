@@ -46,7 +46,7 @@ function harness(routes = {}, search = '') {
       },
       querySelectorAll: selector => selector.startsWith(".stage-strip") ? lamps : [],
     },
-    window: {}, alert: () => { throw new Error('Unexpected alert'); },
+    window: { addEventListener() {} }, alert: () => { throw new Error('Unexpected alert'); },
     fetch: async (url, options) => {
       calls.push({ url, options });
       if (!(url in routes)) throw new Error(`Unexpected request: ${url}`);
@@ -67,6 +67,174 @@ function harness(routes = {}, search = '') {
   return { run, elements, calls, streams, context, timers, lamps };
 }
 
+async function startAndFinishAudit(h) {
+  h.run('app.state.current=null;app.dashboard.render()');
+  await h.elements.get('primaryAction').onclick();
+  const stream = h.streams.at(-1);
+  await stream.handler({ data: JSON.stringify(job) });
+  return stream;
+}
+function automaticRoutes(audit = report) {
+  return {
+    '/api/jobs/audit': { ...job, state: 'Auditing', auditPath: null },
+    '/api/jobs/waiting/audit': audit,
+    '/api/jobs/waiting/approve': { ...job, state: 'Approved' },
+    '/api/jobs/waiting/run': { ...job, state: 'ProcessingBlender' },
+  };
+}
+
+test('clean start automatically approves and runs exactly once without a second click', async () => {
+  const h = harness(automaticRoutes());
+  const stream = await startAndFinishAudit(h);
+  await stream.handler({ data: JSON.stringify(job) });
+  assert.deepEqual(h.calls.map(c => c.url), [
+    '/api/jobs/audit', '/api/jobs/waiting/audit', '/api/jobs/waiting/approve', '/api/jobs/waiting/run',
+  ]);
+  assert.equal(h.run('app.state.current.state'), 'ProcessingBlender');
+  assert.equal(h.elements.get('primaryAction').disabled, true);
+  assert.equal(JSON.parse(h.calls[2].options.body).acceptMaterialWarnings, false);
+});
+
+test('deterministic cleanup and nonblocking warnings do not insert AI or confirmation', async () => {
+  const h = harness(automaticRoutes({ ...report, structuralWarnings: ['提示'],
+    automaticAssetIds: [{object: '椅子', assetId: 'Chair'}],
+    reusableMetadataCleanupCandidates: [{}], libraryDuplicateGroups: [{id:'single', uniqueCandidate:true}] }));
+  h.run('app.state.profiles[0].sourceWritebackAutomatic=true');
+  await startAndFinishAudit(h);
+  assert.equal(h.run('app.state.current.state'), 'ProcessingBlender');
+  assert.equal(JSON.parse(h.calls.find(c => c.url.endsWith('/approve')).options.body).writeBackSource, true);
+  assert.ok(!h.calls.some(c => /ai-review|ai-context/.test(c.url)));
+});
+
+for (const [name, issues] of Object.entries({
+  material: { materialWarnings: ['材质不兼容'] },
+  fatal: { fatalIssues: ['缺少网格'] },
+  coverage: { profileCoverage: { requiresAiReview: true } },
+  joins: { joinGroups: [{id:'join', alreadyJoined:false}] },
+  ambiguousLibrary: { libraryDuplicateGroups: [{id:'ambiguous',uniqueCandidate:false}] },
+})) test(`${name} stops automatic conversion and requires the separate AI action`, async () => {
+  const h = harness(automaticRoutes({...report, ...issues}));
+  await startAndFinishAudit(h);
+  assert.equal(h.run('app.state.current.state'), 'AwaitingApproval');
+  assert.equal(h.elements.get('primaryAction').textContent, '确认并开始转换');
+  assert.equal(h.elements.get('primaryAction').disabled, true);
+  assert.match(h.elements.get('stage').textContent, /AI 处理/);
+  assert.equal(h.elements.get('aiReview').disabled, false);
+  await h.elements.get('primaryAction').onclick();
+  await h.elements.get('approve').onclick();
+  assert.ok(!h.calls.some(c => /\/(approve|run|ai-review)$/.test(c.url)));
+});
+
+test('AI analysis without pending changes unlocks explicit confirmation, never auto-runs warnings', async () => {
+  const h = harness({...automaticRoutes({...report, materialWarnings:['材质需确认']}),
+    '/api/jobs/waiting/ai-context': aiContext,
+    '/api/jobs/waiting/ai-review': {...aiAnswer, fixes:[], manualSteps:[]} });
+  await startAndFinishAudit(h);
+  await h.elements.get('aiReview').onclick();
+  assert.equal(h.elements.get('primaryAction').disabled,true);
+  await h.elements.get('aiSend').onclick();
+  assert.equal(h.elements.get('primaryAction').disabled,false);
+  assert.match(h.elements.get('state').textContent,/AI 处理完成/);
+  assert.ok(!h.calls.some(c=>c.url.endsWith('/approve')));
+  await h.elements.get('primaryAction').onclick();
+  const decision = h.calls.find(c=>c.url.endsWith('/approve'));
+  assert.equal(JSON.parse(decision.options.body).acceptMaterialWarnings,true);
+  assert.equal(h.run('app.state.current.state'),'ProcessingBlender');
+});
+
+test('unapplied suggestions, manual steps, and failed AI never unlock the main action', async () => {
+  for (const result of [aiAnswer, {...aiAnswer,fixes:[],manualSteps:['手动修复']},
+    {...aiAnswer,state:'Failed'}, {...aiAnswer,fixes:[],profileFixes:[{asset:{assetId:'A'}}]},
+    {...aiAnswer,state:'Analyzing'}]) {
+    const h=harness({...automaticRoutes({...report,materialWarnings:['warning']}),
+      '/api/jobs/waiting/ai-context':aiContext,'/api/jobs/waiting/ai-review':result});
+    await startAndFinishAudit(h);
+    await h.elements.get('aiReview').onclick();await h.elements.get('aiSend').onclick();
+    assert.equal(h.elements.get('primaryAction').disabled,true);
+    await h.elements.get('primaryAction').onclick();
+    assert.ok(!h.calls.some(c=>c.url.endsWith('/approve') || c.url.endsWith('/run')));
+  }
+});
+
+test('applied repair waits for replacement audit and explicit confirmation even when clean audit is clean', async () => {
+  const replacement={...job,id:'replacement'};
+  const h=harness({...automaticRoutes({...report,materialWarnings:['warning']}),
+    '/api/jobs/waiting/ai-context':aiContext,'/api/jobs/waiting/ai-review':aiAnswer,
+    '/api/ai-reviews/review/apply':{...replacement,state:'Auditing',auditPath:null},
+    '/api/jobs/replacement/audit':report,
+    '/api/jobs/replacement/approve':{...replacement,state:'Approved'},
+    '/api/jobs/replacement/run':{...replacement,state:'ProcessingBlender'}});
+  await startAndFinishAudit(h);
+  await h.elements.get('aiReview').onclick();await h.elements.get('aiSend').onclick();
+  h.context.confirm=()=>true;await h.elements.get('aiApply').onclick();
+  assert.equal(h.elements.get('primaryAction').disabled,true);
+  await h.streams.at(-1).handler({data:JSON.stringify(replacement)});
+  assert.equal(h.elements.get('primaryAction').disabled,false);
+  assert.equal(h.elements.get('primaryAction').textContent,'确认并开始转换');
+  assert.ok(!h.calls.some(c=>c.url.endsWith('/approve')));
+  await h.elements.get('primaryAction').onclick();
+  assert.equal(h.run('app.state.current.id'),'replacement');
+  assert.equal(h.run('app.state.current.state'),'ProcessingBlender');
+});
+
+test('AI completion cannot override fatal issues or incomplete profile coverage', async () => {
+  for (const issues of [{fatalIssues:['fatal']}, {profileCoverage:{requiresAiReview:true}}]) {
+    const h=harness({...automaticRoutes({...report,...issues}),
+      '/api/jobs/waiting/ai-context':aiContext,
+      '/api/jobs/waiting/ai-review':{...aiAnswer,fixes:[],manualSteps:[]}});
+    await startAndFinishAudit(h);
+    await h.elements.get('aiReview').onclick();await h.elements.get('aiSend').onclick();
+    assert.equal(h.elements.get('primaryAction').disabled,true);
+    assert.match(h.elements.get('stage').textContent,/仍有阻断项/);
+    assert.ok(!h.calls.some(c=>c.url.endsWith('/approve')));
+  }
+});
+
+test('automatic approval failure stays paused without POST retries from repeated events', async () => {
+  const h=harness({...automaticRoutes(),'/api/jobs/waiting/approve':()=>{throw Error('源文件已变化');}});
+  const stream=await startAndFinishAudit(h);
+  await stream.handler({data:JSON.stringify(job)});
+  assert.equal(h.calls.filter(c=>c.url.endsWith('/approve')).length,1);
+  assert.ok(!h.calls.some(c=>c.url.endsWith('/run')));
+  assert.match(h.elements.get('actionError').textContent,/源文件已变化/);
+  assert.equal(h.elements.get('primaryAction').textContent,'重试转换');
+});
+
+test('overlapping events while approval is in flight cannot duplicate automatic conversion', async () => {
+  let release;
+  const h=harness({...automaticRoutes(),'/api/jobs/waiting/approve':()=>new Promise(r=>{release=r;})});
+  h.run('app.state.current=null;app.dashboard.render()');
+  await h.elements.get('primaryAction').onclick();
+  const stream=h.streams.at(-1);
+  const pending=stream.handler({data:JSON.stringify(job)});
+  for(let i=0;i<30 && !release;i++) await Promise.resolve();
+  assert.ok(release);
+  await stream.handler({data:JSON.stringify(job)});
+  assert.equal(h.calls.filter(c=>c.url.endsWith('/approve')).length,1);
+  release({...job,state:'Approved'});await pending;
+  assert.equal(h.calls.filter(c=>c.url.endsWith('/run')).length,1);
+});
+
+test('settings drafts, cancelled jobs and changed files stop armed automatic continuation', async () => {
+  for (const change of ["app.state.settingsDirty=true", "app.state.current.state='Cancelled'",
+    "app.$('#profile').value='another'"]) {
+    const h=harness(automaticRoutes());
+    h.run(`app.state.audit=${JSON.stringify(report)};app.dashboard.armAutomatic('waiting');app.jobs.renderJob();${change}`);
+    await h.run('app.dashboard.maybeAutoContinue()');
+    assert.equal(h.calls.length,0);
+  }
+});
+
+test('a failed audit fetch blocks automatic conversion until the report is successfully retried', async () => {
+  let fail=true;
+  const h=harness({...automaticRoutes(),'/api/jobs/waiting/audit':()=>{if(fail)throw Error('网络错误');return report;}});
+  await startAndFinishAudit(h);
+  assert.equal(h.elements.get('primaryAction').disabled,true);
+  assert.ok(!h.calls.some(c=>c.url.endsWith('/approve')));
+  fail=false;await h.elements.get('retryAudit').onclick();
+  assert.equal(h.run('app.state.current.state'),'ProcessingBlender');
+});
+
 test('fatal audit is visible and cannot be approved', () => {
   const h = harness();
   h.run(`app.state.audit=${JSON.stringify({ ...report, fatalIssues: ['对象 A：可复用根缺少稳定 ASCII SIMDM_AssetId/技术名称'] })};app.review.renderAudit();app.jobs.renderJob()`);
@@ -77,12 +245,12 @@ test('fatal audit is visible and cannot be approved', () => {
   assert.equal(h.elements.get('run').disabled, true);
 });
 
-test('successful audit explains inline confirmation; does not run automatically', () => {
+test('restored clean audit is read-only and explains automatic conversion for new starts', () => {
   const h = harness();
   h.run(`app.state.audit=${JSON.stringify(report)};app.jobs.renderJob()`);
   assert.equal(h.elements.get('approve').disabled, false);
   assert.equal(h.elements.get('run').disabled, true);
-  assert.match(h.elements.get('reviewStatus').innerHTML, /不会自动运行/);
+  assert.match(h.elements.get('reviewStatus').innerHTML, /无需再次确认/);
   assert.equal(h.calls.length, 0);
 });
 
@@ -113,15 +281,14 @@ test('loading failure keeps approval disabled and retry loads the report', async
   assert.equal(h.elements.get('approve').disabled, false);
 });
 
-test('fresh page resumes latest unfinished job and restores its profile read-only', async () => {
-  const h = harness({ '/api/jobs': [{ ...job, id: 'done', state: 'Completed' }, job],
-    '/api/jobs/waiting/audit': report });
+test('fresh page without a job URL does not resume an old task', async () => {
+  const h = harness();
+  h.run('app.state.current=null');
   h.elements.get('profile').value = 'wrong-profile';
   await h.run('app.jobs.restoreJob()');
-  assert.equal(h.elements.get('profile').value, 'clinic');
-  assert.match(h.context.savedUrl, /job=waiting/);
-  assert.equal(h.streams[0].url, '/api/jobs/waiting/events');
-  assert.ok(h.calls.every(c => !c.options?.method));
+  assert.equal(h.elements.get('profile').value, 'wrong-profile');
+  assert.equal(h.run('app.state.current'), null);
+  assert.equal(h.calls.length, 0);
 });
 
 test('reload uses URL job instead of selecting a different job', async () => {
@@ -250,11 +417,11 @@ test('stale AI preview cannot show or enable controls for a replacement job', as
   assert.equal(h.elements.get('aiSend').disabled, true);
 });
 
-test('one explicit confirmation approves then runs the same job exactly once', async () => {
+test('explicit resume of a historical clean audit runs the same job exactly once', async () => {
   const h = harness({ '/api/jobs/waiting/approve': { ...job, state: 'Approved' },
     '/api/jobs/waiting/run': { ...job, state: 'ProcessingBlender' } });
   h.run(`app.state.audit=${JSON.stringify(report)};app.jobs.renderJob()`);
-  assert.equal(h.elements.get('primaryAction').textContent, '确认并开始转换');
+  assert.equal(h.elements.get('primaryAction').textContent, '继续处理');
   await h.elements.get('primaryAction').onclick();
   assert.deepEqual(h.calls.map(c=>c.url), ['/api/jobs/waiting/approve','/api/jobs/waiting/run']);
   assert.equal(h.elements.get('primaryAction').disabled, true);
@@ -269,11 +436,11 @@ test('approval failure never runs; error is inline and can be retried', async ()
   assert.equal(h.elements.get('primaryAction').disabled, false);
 });
 
-test('fatal audit disables the main action and opens only necessary details', async () => {
+test('fatal audit disables the main action and keeps the progress panel visible', async () => {
   const h = harness();
   h.run(`app.state.audit=${JSON.stringify({...report,fatalIssues:['missing material']})};app.jobs.renderJob()`);
-  assert.equal(h.run('app.drawer.isOpen()'), true);
-  assert.equal(h.elements.get('advancedSettingsButton')['aria-expanded'], 'true');
+  assert.equal(h.run('app.drawer.isOpen()'), false);
+  assert.match(h.elements.get('stage').textContent, /AI 处理/);
   assert.equal(h.elements.get('primaryAction').disabled, true);
   await h.elements.get('primaryAction').onclick();
   assert.equal(h.calls.filter(c => c.options?.method === 'POST').length, 0);
@@ -505,9 +672,9 @@ test('ambiguous ownership opens a real decision dialog and can reopen after dism
   const h=harness();h.run(`app.state.audit=${JSON.stringify({...report,exportOwnership:{conflicts:[ownershipConflict]}})};app.ownership.render();app.jobs.renderJob()`);
   assert.equal(h.elements.get('ownershipDialog').open,true);
   assert.equal(h.elements.get('approve').disabled,true);
-  assert.equal(h.elements.get('primaryAction').textContent,'查看需要确认的归属');
+  assert.equal(h.elements.get('primaryAction').disabled,true);
   h.elements.get('ownershipClose').onclick();assert.equal(h.elements.get('ownershipDialog').open,false);
-  h.elements.get('primaryAction').onclick();assert.equal(h.elements.get('ownershipDialog').open,true);
+  h.elements.get('ownershipOpen').onclick();assert.equal(h.elements.get('ownershipDialog').open,true);
 });
 test('automatic ownership fixes remain quiet and selected ownership is sent in approval only',async()=>{
   const h=harness({'/api/jobs/waiting/approve':{...job,state:'Approved'}});
@@ -671,10 +838,10 @@ test('page buttons support arrow, Home and End navigation without accessing hidd
   assert.equal(prevented,3);
   assert.equal(h.calls.length,0);
 });
-test('fatal review reveals the inspection page rather than a hidden output tab', () => {
+test('fatal review leaves navigation alone and prompts AI in the progress panel', () => {
   const h=harness({'/api/profiles/clinic/settings':settingsFixture()});
   h.run(`app.state.audit=${JSON.stringify({...report,fatalIssues:['Missing asset']})};app.jobs.renderJob()`);
-  assert.equal(h.elements.get('settingsTabInspection')['aria-selected'],'true');
-  assert.equal(h.elements.get('settingsPageInspection').hidden,false);
-  assert.equal(h.elements.get('settingsForm').hidden,true);
+  assert.equal(h.run('app.drawer.isOpen()'),false);
+  assert.match(h.elements.get('stage').textContent,/AI 处理/);
+  assert.equal(h.elements.get('primaryAction').disabled,true);
 });

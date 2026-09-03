@@ -21,6 +21,7 @@ public static class ProfileEndpoints
                             sourceWritebackAutomatic = profile.SourceWriteback.Automatic,
                             lightmapper = profile.Render.Lightmapper,
                             portableLightingEnabled = profile.Render.PortableLighting.Enabled,
+                            separatePortableBake = profile.Render.ExteriorFill.SeparatePortableBake,
                             portableLightingMode = profile.Render.PortableLighting.Mode,
                             portableLightingRotationPolicy = profile.Render.PortableLighting.RotationPolicy,
                             portableLightingIncludeDirectionalMap = profile.Render.PortableLighting.IncludeDirectionalMap,
@@ -34,7 +35,7 @@ public static class ProfileEndpoints
                     catch (Exception error)
                     {
                         return new { id, PackId = "", DisplayName = id, SourceBlend = "", sourceWritebackEnabled = false, sourceWritebackAutomatic = false,
-                            lightmapper = "", portableLightingEnabled = false, portableLightingMode = "",
+                            lightmapper = "", portableLightingEnabled = false, separatePortableBake = false, portableLightingMode = "",
                             portableLightingRotationPolicy = "", portableLightingIncludeDirectionalMap = false,
                             portableLightingIncludeShadowMask = false, portableLightingIncludeReflectionCubemap = false,
                             portableLightingTransparentPolicy = "", portableLightingDynamicObjectPolicy = "",

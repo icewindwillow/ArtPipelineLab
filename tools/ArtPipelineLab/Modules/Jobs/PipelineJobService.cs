@@ -15,6 +15,7 @@ public sealed partial class PipelineJobService
     private readonly JsonSerializerOptions _json;
     private readonly ConcurrentDictionary<string, PipelineJob> _jobs = new();
     private readonly SemaphoreSlim _singleJob = new(1, 1);
+    private readonly object _problemLogGate = new();
 
     public PipelineJobService(PipelinePaths paths, BlenderPipelineClient blender, UnityPipelineClient unity, JsonSerializerOptions json)
     {
@@ -38,6 +39,16 @@ public sealed partial class PipelineJobService
         _jobs[job.Id] = job;
         _ = Task.Run(() => AuditAsync(job));
         return job;
+    }
+
+    // The workbench restart control is intentionally a soft restart: cancel
+    // in-memory work and discard its UI-visible history without touching any
+    // source, profile, processed, or Unity output file.
+    public void ResetWorkbenchSession()
+    {
+        foreach (PipelineJob job in _jobs.Values)
+            job.Cancellation.Cancel();
+        _jobs.Clear();
     }
 
     public void StartRun(string id)
@@ -102,6 +113,9 @@ public sealed partial class PipelineJobService
             if (!job.CaptureReferenceRender) auditArguments.Add("--skip-reference-render");
             int exit = await _blender.RunAsync( auditArguments,
                 line => Log(job, line), job.Cancellation.Token);
+            // A cancelled Blender child can report a non-zero exit instead of
+            // throwing.  Preserve the user's cancel/restart intent.
+            job.Cancellation.Token.ThrowIfCancellationRequested();
             if (exit != 0 || !File.Exists(output)) throw new InvalidOperationException($"Blender 审计失败，退出码 {exit}。");
             using JsonDocument audit = JsonDocument.Parse(File.ReadAllText(output));
             string reportedSource = audit.RootElement.GetProperty("sourceSha256").GetString() ?? "";
@@ -137,6 +151,10 @@ public sealed partial class PipelineJobService
                 new[] { "-b", sourcePath, "--python-exit-code", "1", "--python", _paths.BlenderScript, "--", "execute", "--profile", profilePath,
                     "--decision", job.DecisionPath, "--audit", job.AuditPath!, "--handoff", handoff },
                 line => Log(job, line), job.Cancellation.Token);
+            // Process termination on a workbench restart may surface as a
+            // non-zero Blender exit.  It is cancellation, not a conversion
+            // failure, and must take the cancellation path below.
+            job.Cancellation.Token.ThrowIfCancellationRequested();
             if (blenderExit != 0 && File.Exists(ownershipReport))
             {
                 RequestExportOwnershipReview(job, JsonNode.Parse(File.ReadAllText(ownershipReport))!,
@@ -159,6 +177,7 @@ public sealed partial class PipelineJobService
                         "--profile", profilePath, "--decision", job.DecisionPath, "--audit", job.AuditPath!,
                         "--backup", writeback.BackupRelativePath, "--report", writeback.ReportRelativePath },
                     line => Log(job, line), job.Cancellation.Token);
+                job.Cancellation.Token.ThrowIfCancellationRequested();
                 if (writebackExit != 0 || !File.Exists(backupPath) || !File.Exists(reportPath))
                     throw new InvalidOperationException($"源 Blender 写回失败，退出码 {writebackExit}；已生成的备份会保留供恢复。");
                 using JsonDocument writebackReport = JsonDocument.Parse(File.ReadAllText(reportPath));
@@ -257,6 +276,46 @@ public sealed partial class PipelineJobService
         Transition(job, JobState.Failed, "失败");
         Log(job, error.ToString());
         PersistJob(job);
+        RecordProblem("pipeline-job", job, error);
+    }
+
+    internal void RecordProblem(string kind, PipelineJob? job, Exception error)
+    {
+        string[] logTail = Array.Empty<string>();
+        if (job != null)
+        {
+            lock (job.Logs) logTail = job.Logs.TakeLast(80).ToArray();
+        }
+        string details = error.ToString();
+        string fingerprint = Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes(error.GetType().FullName + "\n" + error.Message))).ToLowerInvariant();
+        var record = new
+        {
+            utc = DateTimeOffset.UtcNow,
+            kind,
+            fingerprint,
+            jobId = job?.Id,
+            profileId = job?.ProfileId,
+            state = job?.State.ToString(),
+            stage = job?.Stage,
+            errorType = error.GetType().FullName,
+            message = error.Message,
+            details,
+            logTail,
+        };
+        try
+        {
+            lock (_problemLogGate)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_paths.ProblemLogPath)!);
+                File.AppendAllText(_paths.ProblemLogPath,
+                    JsonSerializer.Serialize(record, _json) + Environment.NewLine, new UTF8Encoding(false));
+            }
+        }
+        catch (IOException writeError)
+        {
+            Console.Error.WriteLine("Cannot append workbench problem log: " + writeError.Message);
+        }
     }
 
     private void WriteJsonAtomic<T>(string path, T value)

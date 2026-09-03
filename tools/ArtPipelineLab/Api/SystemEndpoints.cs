@@ -18,6 +18,16 @@ public static class SystemEndpoints
             unityEditorAlive = jobs.HasLiveUnityEditorProcess(),
         }, json));
 
+        app.MapPost("/api/system/restart", (PipelineJobService jobs, AiRepairService ai, HttpContext context) =>
+        {
+            if (!EndpointSecurity.IsLocalAiRequest(context)) return Results.StatusCode(403);
+            jobs.ResetWorkbenchSession();
+            ai.ResetWorkbenchSession();
+            // A process respawn is unreliable for desktop-launched sessions;
+            // the supported restart contract is a fresh session with no jobs or AI requests.
+            return Results.Ok(new { restarted = true, cleared = true, mode = "in-process-reset" });
+        });
+
         app.MapPost("/api/asset-library/register", async (PipelineJobService jobs, HttpContext context) =>
         {
             try
@@ -28,4 +38,5 @@ public static class SystemEndpoints
             catch (Exception error) { return Results.BadRequest(new { error = error.Message }); }
         });
     }
+
 }

@@ -17,6 +17,14 @@ public static class BackendSelfTests
         }
         Check(Directory.Exists(paths.RepositoryRoot), "repository root");
         Check(paths.ResolveRepositoryPath("Assets").StartsWith(paths.RepositoryRoot, StringComparison.Ordinal), "safe relative path");
+        Check(!BlenderPipelineClient.TryParseVisibleResponse("", out _),
+            "empty Blender MCP response is unavailable, not parsed as JSON");
+        Check(!BlenderPipelineClient.TryParseVisibleResponse("not-json", out _),
+            "malformed Blender MCP response is unavailable");
+        Check(BlenderPipelineClient.TryParseVisibleResponse("{\"status\":\"ok\"}", out string? visibleError) && visibleError is null,
+            "valid Blender MCP response succeeds");
+        Check(BlenderPipelineClient.TryParseVisibleResponse("{\"status\":\"error\",\"message\":\"fixture\"}", out visibleError) && visibleError == "fixture",
+            "structured Blender MCP execution error remains an error");
         bool escaped = false;
         try { paths.ResolveRepositoryPath("../outside"); } catch (InvalidOperationException) { escaped = true; }
         Check(escaped, "path traversal rejected");
@@ -105,9 +113,11 @@ public static class BackendSelfTests
         var clinic = paths.LoadProfile("hospital_emergency_reception_clinic_20x10", json);
         clinic.Render.PortableLighting.Enabled = true;
         paths.ValidateProfile(clinic);
-        Check(clinic.Assets.Count == 0 && clinic.Render.PortableLighting.Enabled,
-            "metadata-discovered rooms can enable private lighting before audit resolves scope");
+        Check(clinic.Render.PortableLighting.Enabled,
+            "explicit or metadata-discovered rooms can enable private lighting before audit resolves scope");
         clinic.Edgar.Enabled = true;
+        clinic.Edgar.OccupiedCells.Clear();
+        clinic.Edgar.Doors.Clear();
         bool missingDoors = false;
         try { ProfileSettings.ValidateEdgar(clinic, paths); } catch (InvalidOperationException) { missingDoors = true; }
         Check(missingDoors, "Edgar cannot be enabled without an explicit room contract");

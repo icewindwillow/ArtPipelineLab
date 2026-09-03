@@ -15,6 +15,8 @@ public sealed class AiRepairService(PipelinePaths paths, PipelineJobService jobs
     private readonly ConcurrentDictionary<string, (AiRepairContext Context, AiRepairReview Review)> _reviews = new();
     private readonly SemaphoreSlim _singleReview = new(1, 1);
     private readonly object _gate = new();
+    private CancellationTokenSource _sessionCancellation = new();
+    private int _sessionGeneration;
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public AiRepairContext GetContext(string jobId)
@@ -31,15 +33,18 @@ public sealed class AiRepairService(PipelinePaths paths, PipelineJobService jobs
         var candidates = BuildCandidates(profile, audit, Directory.EnumerateFiles(paths.ProfilesRoot, "*.json")
             .OrderBy(p => p, StringComparer.Ordinal)
             .Select(p => (Path.GetFileNameWithoutExtension(p), JsonNode.Parse(File.ReadAllText(p))!.AsObject())));
+        var profileCandidates = BuildProfileAssetCandidates(audit);
         var payload = new JsonObject {
             ["profileId"] = job.ProfileId,
             ["fatalIssues"] = audit["fatalIssues"]?.DeepClone() ?? new JsonArray(),
             ["materialWarnings"] = audit["materialWarnings"]?.DeepClone() ?? new JsonArray(),
             ["exportOwnership"] = audit["exportOwnership"]?.DeepClone(),
             ["structuralWarnings"] = audit["structuralWarnings"]?.DeepClone() ?? new JsonArray(),
+            ["profileCoverage"] = audit["profileCoverage"]?.DeepClone() ?? new JsonObject(),
             ["reusableMetadataCleanupCandidates"] = audit["reusableMetadataCleanupCandidates"]?.DeepClone() ?? new JsonArray(),
             ["materialClasses"] = profile["materialClasses"]?.DeepClone() ?? new JsonObject(),
             ["candidates"] = JsonSerializer.SerializeToNode(candidates, Json),
+            ["profileAssetCandidates"] = JsonSerializer.SerializeToNode(profileCandidates, Json),
         };
         string connectorPath = Path.Combine(paths.RuntimeRoot, "ConnectorPlans", job.ProfileId + ".json");
         if (File.Exists(connectorPath))
@@ -53,7 +58,30 @@ public sealed class AiRepairService(PipelinePaths paths, PipelineJobService jobs
         if (encoded.Length > 60000) throw new InvalidOperationException("审计摘要过大，请先缩小问题范围。");
         string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             job.SourceSha256 + job.ProfileSha256 + encoded))).ToLowerInvariant();
-        return new(jobId, job.ProfileId, job.SourceSha256, job.ProfileSha256, hash, payload, candidates);
+        return new(jobId, job.ProfileId, job.SourceSha256, job.ProfileSha256, hash, payload, candidates, profileCandidates);
+    }
+
+    internal static List<AiProfileAssetCandidate> BuildProfileAssetCandidates(JsonObject audit)
+    {
+        var result = new List<AiProfileAssetCandidate>();
+        foreach (var item in audit["profileCoverage"]?["uncoveredCollections"]?.AsArray() ?? new JsonArray())
+        {
+            if (item is not JsonObject source || source["sourceCollection"] is null) continue;
+            string id = "profile:" + (source["assetId"]?.GetValue<string>() ?? source["sourceCollection"]!.GetValue<string>());
+            var asset = new JsonObject {
+                ["assetId"] = source["assetId"]?.DeepClone(),
+                ["displayName"] = source["displayName"]?.DeepClone(),
+                ["category"] = source["category"]?.DeepClone(),
+                ["sourceCollection"] = source["sourceCollection"]?.DeepClone(),
+                ["exportMode"] = "Hierarchy",
+                ["modifierPolicy"] = "Keep",
+                ["colliderPolicy"] = source["category"]?.GetValue<string>() == "Architecture" ? "CombinedMesh" : "None",
+                ["includeInRoom"] = true,
+                ["joinGroups"] = new JsonArray()
+            };
+            result.Add(new(id, asset));
+        }
+        return result;
     }
 
     internal static List<AiMaterialCandidate> BuildCandidates(JsonObject profile, JsonObject audit,
@@ -92,8 +120,25 @@ public sealed class AiRepairService(PipelinePaths paths, PipelineJobService jobs
             string id = Guid.NewGuid().ToString("N");
             var review = new AiRepairReview(id, jobId, "Analyzing", "ChatGPT/Codex 正在分析…", [], []);
             _reviews[id] = (context, review);
-            _ = Task.Run(() => AnalyzeAsync(id, context));
+            int generation = _sessionGeneration;
+            _ = Task.Run(() => AnalyzeAsync(id, context, generation, _sessionCancellation.Token));
             return review;
+        }
+    }
+
+    // Keep this paired with PipelineJobService.ResetWorkbenchSession.  A
+    // workbench restart must not leave a hidden AI request consuming the sole
+    // review slot or repopulate a review after the UI has been cleared.
+    public void ResetWorkbenchSession()
+    {
+        lock (_gate)
+        {
+            _sessionGeneration++;
+            CancellationTokenSource previous = _sessionCancellation;
+            _sessionCancellation = new CancellationTokenSource();
+            previous.Cancel();
+            previous.Dispose();
+            _reviews.Clear();
         }
     }
 
@@ -118,18 +163,38 @@ public sealed class AiRepairService(PipelinePaths paths, PipelineJobService jobs
         return fixes;
     }
 
-    private async Task AnalyzeAsync(string id, AiRepairContext context)
+    internal static IReadOnlyList<AiProfileAssetCandidate> ValidateProfileAnswer(
+        AiRepairAnswer answer, AiRepairContext context)
+    {
+        var selected = new List<AiProfileAssetCandidate>();
+        foreach (string id in (answer.ProfileAssetIds ?? Array.Empty<string>()).Distinct(StringComparer.Ordinal))
+        {
+            var candidate = (context.ProfileCandidates ?? Array.Empty<AiProfileAssetCandidate>()).SingleOrDefault(c => c.Id == id)
+                ?? throw new InvalidOperationException("AI 建议了清单外的 Profile 资产，已拒绝。");
+            selected.Add(candidate);
+        }
+        return selected;
+    }
+
+    private async Task AnalyzeAsync(string id, AiRepairContext context, int generation, CancellationToken sessionToken)
     {
         try
         {
-            string output = await client.AnalyzeAsync(context.Payload.ToJsonString(), lifetime.ApplicationStopping);
+            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+                lifetime.ApplicationStopping, sessionToken);
+            string output = await client.AnalyzeAsync(context.Payload.ToJsonString(), cancellation.Token);
+            if (generation != Volatile.Read(ref _sessionGeneration)) return;
             var answer = JsonSerializer.Deserialize<AiRepairAnswer>(output, Json)
                 ?? throw new InvalidOperationException("AI 返回了空结果。");
             var fixes = ValidateAnswer(answer, context);
-            _reviews[id] = (context, new(id, context.JobId, "Ready", answer.Summary, fixes, answer.ManualSteps));
+            var profileFixes = ValidateProfileAnswer(answer, context);
+            _reviews[id] = (context, new(id, context.JobId, "Ready", answer.Summary, fixes, answer.ManualSteps,
+                null, null, profileFixes));
         }
         catch (Exception error)
         {
+            if (generation != Volatile.Read(ref _sessionGeneration)) return;
+            jobs.RecordProblem("ai-review", jobs.Get(context.JobId), error);
             // Do not expose raw CLI stderr, environment variables, or credentials.
             _reviews[id] = (context, new(id, context.JobId, "Failed", "AI 分析失败，未修改文件。", [], [],
                 error is OperationCanceledException ? "分析超时或服务已停止，请重试。" : error.Message));
@@ -144,11 +209,12 @@ public sealed class AiRepairService(PipelinePaths paths, PipelineJobService jobs
         {
             if (!_reviews.TryGetValue(id, out var value)) throw new KeyNotFoundException("AI 请求不存在。");
             if (value.Review.State == "Applied") return jobs.Get(value.Review.ReplacementJobId!);
-            if (value.Review.State != "Ready" || value.Review.Fixes.Count == 0)
+            if (value.Review.State != "Ready" || (value.Review.Fixes.Count == 0 && (value.Review.ProfileFixes?.Count ?? 0) == 0))
                 throw new InvalidOperationException("当前没有可应用的 AI 修复。");
             if (GetContext(value.Context.JobId).ContextHash != value.Context.ContextHash)
                 throw new InvalidOperationException("源资产、Profile 或参考规则已变化，请重新审计并分析。");
-            var replacement = jobs.ApplyAiMaterialClasses(value.Context, value.Review.Fixes, id);
+            var replacement = jobs.ApplyAiProfileReview(value.Context, value.Review.Fixes,
+                value.Review.ProfileFixes ?? Array.Empty<AiProfileAssetCandidate>(), id);
             _reviews[id] = (value.Context, value.Review with { State = "Applied", ReplacementJobId = replacement.Id });
             return replacement;
         }

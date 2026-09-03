@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="SimDM 本地 Blender 到 Unity 资产流水线" />
     <title>SimDM · 资产工作台</title>
-    <link rel="stylesheet" href="/styles.css?v=20260827-quiet-picker" />
-    <link rel="stylesheet" href="/hardware.css?v=20260828-ai-screen" />
+    <link rel="stylesheet" href="/styles.css?v=20260830-power-icon" />
+    <link rel="stylesheet" href="/hardware.css?v=20260830-retro-restart" />
     <link rel="stylesheet" href="/settings.css?v=20260828-ai-config" />
     <link rel="stylesheet" href="/drawer.css?v=20260828-simple-outer-panel" />
   </head>
@@ -38,7 +38,10 @@
             >
               <section class="card source-card">
                 <div class="section-heading">
-                  <p class="eyebrow">当前文件</p>
+                  <button id="restartWorkbench" class="retro-restart" type="button" title="重启 ArtPipelineLab 工作台" aria-label="重启工作台">
+                    <span class="retro-restart-lamp" aria-hidden="true"></span>
+                    <span>重启工作台</span>
+                  </button>
                   <button id="discoverBlender" class="ghost" type="button">
                     选择文件
                   </button>
@@ -60,6 +63,13 @@
                     >
                   </div>
                   <p id="stage" class="stage-caption">选择文件后开始</p>
+                  <p id="actionError" class="risk hidden" role="alert"></p>
+                  <section
+                    id="reviewStatus"
+                    class="notice hidden"
+                    role="status"
+                    aria-live="polite"
+                  ></section>
                 </div>
                 <div class="progress-label">
                   <span id="progressCaption">等待开始</span
@@ -151,13 +161,6 @@
                     AI 处理
                   </button>
                 </div>
-                <section
-                  id="reviewStatus"
-                  class="notice hidden"
-                  role="status"
-                  aria-live="polite"
-                ></section>
-                <p id="actionError" class="risk hidden" role="alert"></p>
               </section>
               <div class="controller-bezel" aria-hidden="true">
                 <span>SIMDM</span><span class="chassis-vents"></span>
@@ -526,43 +529,66 @@
         class="card ai-panel ai-screen hidden"
         aria-labelledby="aiTitle"
       >
-        <div class="section-heading">
-          <h2 id="aiTitle">AI 处理 · ChatGPT / Codex</h2>
-          <button id="aiClose" type="button" class="hardware-button">收回 AI 屏幕</button>
+        <div class="ai-crt-screen">
+          <div class="section-heading">
+            <h2 id="aiTitle">AI 处理 · ChatGPT / Codex</h2>
+            <button id="aiClose" type="button" class="hardware-button">收回 AI 屏幕</button>
+          </div>
+          <p>
+            仅分析本次审计摘要。可应用修复限于补齐缺失的 Profile
+            材质分类；其他问题给出建议。不会修改源 Blender，也不会自动批准转换。
+          </p>
+          <p id="aiStatus" role="status" aria-live="polite"></p>
+          <button id="aiSend" class="primary hidden" type="button">
+            确认发送到 ChatGPT / Codex
+          </button>
+          <button id="aiApply" class="primary hidden" type="button">
+            确认应用修复并重新审计
+          </button>
+          <button id="aiRetry" class="ghost hidden" type="button">重试</button>
+          <div id="aiBody"></div>
         </div>
-        <p>
-          仅分析本次审计摘要。可应用修复限于补齐缺失的 Profile
-          材质分类；其他问题给出建议。不会修改源 Blender，也不会自动批准转换。
-        </p>
-        <p id="aiStatus" role="status" aria-live="polite"></p>
-        <button id="aiSend" class="primary hidden" type="button">
-          确认发送到 ChatGPT / Codex
-        </button>
-        <button id="aiApply" class="primary hidden" type="button">
-          确认应用修复并重新审计
-        </button>
-        <button id="aiRetry" class="ghost hidden" type="button">重试</button>
-        <div id="aiBody"></div>
       </dialog>
     </main>
     <script defer src="/modules/core.js?v=20260828-retractable"></script>
-    <script defer src="/modules/profiles.js?v=20260828-auto-cleanup"></script>
-    <script defer src="/modules/jobs.js?v=20260828-auto-cleanup"></script>
-    <script defer src="/modules/review.js?v=20260828-auto-cleanup"></script>
+    <script defer src="/modules/profiles.js?v=20260828-refresh-clean-start"></script>
+    <script defer src="/modules/jobs.js?v=20260830-restart-no-deadlock"></script>
+    <script defer src="/modules/review.js?v=20260828-auto-clean-convert"></script>
     <script
       defer
       src="/modules/audit-details.js?v=20260828-auto-cleanup"
     ></script>
     <script defer src="/modules/lighting.js?v=20260827-quiet-picker"></script>
     <script defer src="/modules/results.js?v=20260827-settings"></script>
-    <script defer src="/modules/ai.js?v=20260828-ai-screen"></script>
-    <script defer src="/modules/dashboard.js?v=20260828-side-panel"></script>
+    <script defer src="/modules/ai.js?v=20260830-restart-clears-stale-ai"></script>
+    <script defer src="/modules/dashboard.js?v=20260828-auto-clean-convert"></script>
     <script defer src="/modules/ownership.js?v=20260828-ownership"></script>
-    <script defer src="/modules/drawer.js?v=20260828-mechanical-panel"></script>
+    <script defer src="/modules/drawer.js?v=20260828-tab-navigation-fix"></script>
     <script
       defer
       src="/modules/settings.js?v=20260828-ai-config"
     ></script>
-    <script defer src="/app.js?v=20260827-quiet-picker"></script>
+    <script defer src="/app.js?v=20260830-restart-no-deadlock"></script>
+    <script>
+      // Fallback for a partially loaded/cached workbench: the power button
+      // remains operational even if the modular application script failed
+      // before installing its own handler.
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("#restartWorkbench");
+        if (!button || window.ArtPipelineRestartReady) return;
+        event.preventDefault();
+        if (!confirm("确认重启工作台并清空当前进度？运行中的任务会取消；不会删除任何 Blender、Profile 或输出文件。")) return;
+        const url = new URL(window.location.href);
+        url.searchParams.delete("job");
+        url.searchParams.delete("aiReview");
+        url.searchParams.set("restarted", "1");
+        sessionStorage.setItem("artpipeline.restart.pending", "1");
+        fetch("/api/system/restart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        }).catch(() => {}).finally(() => window.location.replace(url));
+      }, true);
+    </script>
   </body>
 </html>

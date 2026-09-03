@@ -33,9 +33,10 @@ public sealed class CodexRepairClient : IAiRepairClient
         {
             string schema = Path.Combine(directory, "response.schema.json"), output = Path.Combine(directory, "answer.json");
             await File.WriteAllTextAsync(schema, """
-                {"type":"object","additionalProperties":false,"required":["summary","candidateIds","manualSteps"],
+                {"type":"object","additionalProperties":false,"required":["summary","candidateIds","manualSteps","profileAssetIds"],
                  "properties":{"summary":{"type":"string"},"candidateIds":{"type":"array","items":{"type":"string"}},
-                 "manualSteps":{"type":"array","items":{"type":"string"}}}}
+                 "manualSteps":{"type":"array","items":{"type":"string"}},
+                 "profileAssetIds":{"type":"array","items":{"type":"string"}}}}
                 """, token);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromMinutes(5));
@@ -66,7 +67,8 @@ public sealed class CodexRepairClient : IAiRepairClient
                 "reusableMetadataCleanupCandidates 是流水线会在确认转换时自动执行的安全清理，不要把它伪装成 AI 修复；" +
                 "已有配置不得覆盖，同一分类至多选一个来源，优先同项目已有同类素材的规则，不得臆造数值或候选 ID。" +
                 "exportOwnership 冲突请根据候选的职责给出建议和依据到 manualSteps，不能自动选择、批准或声称已应用。" +
-                "无法安全解决的问题写入 manualSteps；若无问题则 candidateIds 和 manualSteps 均为空。" +
+                "profileCoverage 若存在未覆盖集合，请判断这些集合是否属于房间正式内容；确认属于正式内容时从 profileAssetCandidates 选择对应 ID 返回 profileAssetIds，程序会自动补入 Profile 并重新审计，不要让用户手工标记对象。" +
+                "无法安全解决的问题写入 manualSteps；若无问题则 candidateIds、profileAssetIds 和 manualSteps 均为空。" +
                 "不要声称已经修改文件或完成转换。输入：\n" + payload;
             await process.StandardInput.WriteAsync(prompt.AsMemory(), timeout.Token);
             process.StandardInput.Close();
@@ -74,8 +76,22 @@ public sealed class CodexRepairClient : IAiRepairClient
             await Task.WhenAll(stdout, stderr);
             if (process.ExitCode != 0 || !File.Exists(output))
                 throw new InvalidOperationException($"Codex 调用未完成（退出码 {process.ExitCode}）。请检查 codex login status、网络、额度以及 CLI 版本；没有应用修改。");
-            if (new FileInfo(output).Length > 100000) throw new InvalidOperationException("AI 返回内容过大，未应用修改。");
-            return await File.ReadAllTextAsync(output, token);
+            FileInfo outputInfo = new(output);
+            if (outputInfo.Length == 0)
+                throw new InvalidOperationException("AI 未返回结构化结果。请重试 AI 处理；审计和资产文件均未修改。");
+            if (outputInfo.Length > 100000) throw new InvalidOperationException("AI 返回内容过大，未应用修改。");
+            string answer = await File.ReadAllTextAsync(output, token);
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(answer);
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                    throw new JsonException("根节点不是对象。");
+            }
+            catch (JsonException)
+            {
+                throw new InvalidOperationException("AI 返回的不是有效结构化结果。请重试 AI 处理；审计和资产文件均未修改。");
+            }
+            return answer;
         }
         finally { try { Directory.Delete(directory, true); } catch { } }
     }

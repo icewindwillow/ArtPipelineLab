@@ -12,6 +12,7 @@ public sealed class ArtPipelineProfile
     public int SchemaVersion { get; set; } = PipelineSchema.CurrentVersion;
     public string PackId { get; set; } = "";
     public string DisplayName { get; set; } = "";
+    public string EnvironmentType { get; set; } = "";
     public string SourceBlend { get; set; } = "";
     public string ProcessedBlend { get; set; } = "";
     public string AssetLibraryBlend { get; set; } = "";
@@ -22,6 +23,7 @@ public sealed class ArtPipelineProfile
     public LookdevCaptureProfile Lookdev { get; set; } = new();
     public Dictionary<string, object?> LookdevOverrides { get; set; } = new();
     public EdgarProfile Edgar { get; set; } = new();
+    public BoundaryFacadeProfile BoundaryFacade { get; set; } = new();
     public List<AssetProfile> Assets { get; set; } = new();
     public List<RasterizeGroupProfile> RasterizeGroups { get; set; } = new();
     public List<MaterialOverrideProfile> MaterialOverrides { get; set; } = new();
@@ -137,6 +139,9 @@ public sealed class ReflectionProbeProfile
 public sealed class ExteriorFillProfile
 {
     public bool Enabled { get; set; }
+    // When enabled, exterior facade renderers are baked in a dedicated
+    // validation scene and extracted to a separate portable lighting asset.
+    public bool SeparatePortableBake { get; set; }
     public List<string> IsolatedAssetIds { get; set; } = new();
     public Float4 Color { get; set; } = new(0.55f, 0.72f, 0.8f, 1f);
     public float Intensity { get; set; } = 12f;
@@ -188,6 +193,20 @@ public sealed class EdgarDoorProfile
     public int Repeat { get; set; }
 }
 
+public sealed class BoundaryFacadeProfile
+{
+    public bool Enabled { get; set; }
+    public string DefaultCellPrefab { get; set; } = "";
+    public List<BoundaryFacadeOverrideProfile> Overrides { get; set; } = new();
+}
+
+public sealed class BoundaryFacadeOverrideProfile
+{
+    public Int3 LocalCell { get; set; } = new();
+    public string Direction { get; set; } = "North";
+    public string Prefab { get; set; } = "";
+}
+
 public sealed class AssetProfile
 {
     public string AssetId { get; set; } = "";
@@ -200,6 +219,7 @@ public sealed class AssetProfile
     public string ModifierPolicy { get; set; } = "Keep";
     public string ColliderPolicy { get; set; } = "None";
     public bool IncludeInRoom { get; set; } = true;
+    public bool DefinesBoundaryOpening { get; set; }
     public int? ExpectedMeshCount { get; set; }
     public List<string> RequiredExportObjects { get; set; } = new();
     public List<RequiredNameCountProfile> RequiredNameCounts { get; set; } = new();
@@ -280,4 +300,3 @@ public sealed class MaterialClassProfile
 public record Float3(float X = 0, float Y = 0, float Z = 0);
 public record Float4(float X = 0, float Y = 0, float Z = 0, float W = 1);
 public record Int3(int X = 0, int Y = 0, int Z = 0);
-

@@ -62,6 +62,7 @@ window.ArtPipelineModules.profiles = function (app) {
     }
     const profile = state.profiles.find((p) => p.id === profileId);
     if (!profile?.valid) return;
+    if (state.current) app.jobs.clearForSettings();
     $("#profile").value = profileId;
     state.discoveredSourceBlend = sourceBlend || profile.sourceBlend;
     state.blenderSelectionRequired = false;
