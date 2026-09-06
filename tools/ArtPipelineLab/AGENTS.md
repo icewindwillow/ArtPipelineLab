@@ -30,7 +30,7 @@ curl -fsS http://127.0.0.1:5182/api/health
 - 用户在网页点击“开始处理”后必须先完成只读审计：无问题时自动转换；有材质风险、阻断项或待决策项时暂停，先进行 AI 处理，再由用户确认转换。仅恢复历史任务不能自动批准或运行。
 - `writeBackSource` 会创建备份；除非用户明确要求，不要绕过网页确认直接写回 Blender 源文件。
 - 不要把服务绑定到 `0.0.0.0`；它设计为本机服务，默认只监听回环地址。
-- 每次修复 ArtPipelineLab 或其 Blender/Unity 桥接流程，都必须在 `docs/美术资产/ArtPipelineLab_故障与修复记录.md` 的表格末尾追加一行，记录症状、根因、修复和验证。不要覆盖旧记录。
+- 每次修复 ArtPipelineLab 或其 Blender/Unity 桥接流程，都必须在 `docs/修复报告/流水线/ArtPipelineLab_故障与修复记录.md` 的表格末尾追加一行，记录症状、根因、修复和验证。不要覆盖旧记录。
 - 运行期任务和 AI 分析失败必须追加到 `Library/ArtPipeline/workbench-problems.jsonl`。该 JSONL 是可供程序和 AI 复盘的本机记录；工作台重启只能清空当前会话，不得删除它。
 
 ## LookDev 灯光与渲染回归约束
